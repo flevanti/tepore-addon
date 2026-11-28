@@ -11,15 +11,87 @@ This is an early release. It does not control any heating yet. It:
 - reads Home Assistant's devices (thermostats, TRVs, temperature and humidity sensors, window and presence sensors)
   and follows their state; at `log_level: debug` the add-on log lists them and every change;
 - keeps the links to the Home Assistant entities of bound devices up to date after every full read;
-- shows a first page in the Home Assistant sidebar: the engine's status (version, database schema, Home Assistant
-  connection) and the home's rooms and devices. In the add-on, rooms cannot be created yet: an empty home is expected.
-  To try rooms and devices now, run the engine in Docker (below).
+- records the readings of every device bound to a room, and a decision record for every change you make;
+- has a panel in the Home Assistant sidebar where you set up your home (below), see the engine's status, and read its
+  log lines, decisions, readings and timeline in the Developer tab.
 
 It writes nothing to any device. Its only writes to Home Assistant are persistent notifications: one when the engine
 enters safe mode on a problem it can explain (what is wrong and what you can do, at most once an hour for the same
 problem). A fixed problem's notification is cleared at the next healthy start.
 
 For this, the add-on uses Home Assistant's API through the Supervisor (`homeassistant_api`).
+
+## Setting up your home
+
+Everything is done in the Tepore panel: open **Tepore** in the Home Assistant sidebar. The panel has three tabs: Home,
+Setup and Developer. Nothing is guessed or bound for you: you choose every room, device, role and order.
+
+1. **First run.** An empty engine shows "Set up your home" with two choices: **Import rooms from Home Assistant areas**,
+   or **Create a room**. Both first ask for a circuit when there is none (default name "Main", type radiator). An import
+   creates one room per area you pick, once: rooms do not stay in sync with the areas. You choose one heating type for
+   all of them and can change it per area.
+2. **Circuits and rooms.** In Setup you can create, rename, retype and delete circuits (a circuit with rooms cannot be
+   deleted), and create, import or delete rooms at any time. A room is one heating system: a space with radiators and
+   underfloor heating is two rooms. Each room has a heating type: radiators with smart TRVs, underfloor heating, radiators
+   with analog TRVs, or open radiators.
+3. **Devices and roles.** In a room's setup, **Add a device** lists Home Assistant's entities grouped by device, with the
+   roles each can hold: temperature sensor, actuator, setpoint input, window input, presence input. Tick the roles you
+   want; the entities of one device go together. A role marked "not reporting yet" can be ticked, and the engine refuses
+   it if the entity is not reporting when you save. A TRV's own temperature counts only if you give it the temperature
+   sensor role.
+4. **Sensor order.** A room with several temperature sensors uses them in your order, top first. Move them with the up
+   and down controls. From a later version, the engine switches to the next sensor when one fails, and back when it
+   recovers.
+5. **Calibration.** Each temperature sensor has an offset (−5.0 to +5.0 °C, default 0) added to its readings from a
+   later version; the readings stored stay as Home Assistant reports them. Set an offset in one place only: if you already
+   set one on the device or in its integration, it is already in the value Home Assistant reports. Readings from the same
+   device as the valve are usually less accurate, and the panel suggests an offset there.
+6. **Commissioning.** A room counts only once you commission it. A room needs a temperature sensor, plus an actuator when
+   its heating type has smart TRVs or underfloor heating. Until then its tile says **Configured** and lists what is
+   missing ("needs a temperature sensor", "needs an actuator"), and the commission control stays disabled. Commissioned:
+   the engine considers the room. A change that would take away what a commissioned room needs (removing its last
+   sensor, for example) is not saved at once: the panel says the change would decommission the room, and you choose
+   **Save and decommission** or **Cancel**.
+
+Every change you make is a decision record, and a log line when `log_level` is `info` or `debug`.
+
+### Mute
+
+Mute is a safety switch, per device. A muted device is read, recorded and used like any other, but the engine never
+sends it a command. Every device starts muted when you bind it, and only you unmute it. Each device shows its state:
+"Muted: the engine reads this device but never sends it commands", or "Unmuted: the engine may send this device
+commands", which it does from a later version (schedules); until then this version writes nothing to any device anyway.
+
+Mute is how you bind real devices before trusting the engine with them. While another system still controls your
+heating, keep the devices it controls muted. Moving from a running system, bind everything, watch what the engine would
+do, and unmute devices one at a time. Mute and commissioning are separate: commissioning decides whether the engine
+considers a room, mute decides whether it may write to a device. There is no room-wide or home-wide mute.
+
+### Clear the setup
+
+**Setup → Clear the setup** removes every room, circuit and device binding (with their roles, sensor orders, offsets and
+mute flags) and returns to the first-run screen. The confirmation names how many rooms, circuits and devices will go; if
+the setup changed in the meantime, the panel shows the new counts and asks again. It keeps the home and its name, the
+recorded history (decisions and readings, until retention removes them), the add-on options and the sign-in token. This
+is not the same as **Start fresh** in safe mode, which sets the whole database aside.
+
+### Developer tab
+
+The Developer tab is for checking what the engine does, without a shell. It is visible to everyone signed in to the
+panel.
+- **Status:** the engine's status, key fields first, then the whole of it.
+- **Logs:** the engine's most recent 1 000 log lines, live, filtered by level and module, with a pause control. It shows
+  the engine's `log_level`: lines below it are not kept, so an empty view at `warn` is expected. Tokens are replaced by
+  `[redacted]`. The lines live in memory only and are lost when the add-on restarts; the add-on's Log tab keeps its own.
+- **Decisions:** the decision records with filters; select one to see its explanation and the records that share its
+  trace.
+- **Telemetry:** the recorded readings, by room, device and field.
+- **Timeline:** decisions and readings of a room or a device over a chosen window.
+- **API console:** pick a method, write its parameters as JSON, and **Send**. It has your full permissions, changes
+  included, and keeps the last 20 calls in the page only. `engine.hello`, `subscribe` and `unsubscribe` act on the
+  panel's own connection.
+
+In safe mode, Status, Logs and the console work; the other views say the engine is in safe mode.
 
 ## Options
 
@@ -84,11 +156,11 @@ happens again, report it with the add-on log.
 
 ## Running in Docker without Home Assistant OS
 
-The same image runs on its own, next to any Home Assistant you can reach. This is how to try rooms and devices in this
-version. The Docker engine has its own database, separate from any add-on's.
+The same image runs on its own, next to any Home Assistant you can reach. The Docker engine has its own database,
+separate from any add-on's.
 
 1. Pick the image for your machine: `ghcr.io/flevanti/tepore-amd64` or `ghcr.io/flevanti/tepore-aarch64` (Apple
-   silicon, Raspberry Pi), tagged with the version, for example `0.5.0`.
+   silicon, Raspberry Pi), tagged with the version, for example `0.6.0`.
 2. Create a writable volume for `/data` and put an `options.json` in it, readable only by you (mode `0600`):
 
    ```json
@@ -102,13 +174,14 @@ version. The Docker engine has its own database, separate from any add-on's.
 3. Start it, publishing port 8099:
 
    ```
-   docker run -d --name tepore -v tepore-data:/data -p 8099:8099 ghcr.io/flevanti/tepore-aarch64:0.5.0
+   docker run -d --name tepore -v tepore-data:/data -p 8099:8099 ghcr.io/flevanti/tepore-aarch64:0.6.0
    ```
 
 4. Read the one-time setup code from `docker logs tepore` (the line "setup code for the first sign-in"). Open
-   `http://localhost:8099`, paste the code, and keep the token the page shows: `engine call` needs it.
-5. Configure the home with `engine call`, inside the container. The first time, the setup code can stand in for the
-   token, and the token is printed:
+   `http://localhost:8099`, paste the code, and keep the token the page shows: `engine call` needs it. Then set up the
+   home in the page, as in "Setting up your home" above.
+5. Optionally, call the engine API from a shell with `engine call`, inside the container. The first time, the setup
+   code can stand in for the token, and the token is printed:
 
    ```
    docker exec -e TEPORE_API_TOKEN=<setup code> tepore engine call engine.status
@@ -128,7 +201,7 @@ version. The Docker engine has its own database, separate from any add-on's.
    ```
 
    `--decision` explains one decision: its record, the decisions that share its trace, and the readings before it.
-   `--json` prints the raw result. The add-on has no timeline yet; its screen comes with a later version.
+   `--json` prints the raw result. The panel's Developer → Timeline shows the same.
 
 The engine serves plain HTTP. Before it leaves your machine, put TLS in front of it with a reverse proxy, which must pass
 the original `Host` header (for nginx, `proxy_set_header Host $host;`).
