@@ -34,24 +34,37 @@ Setup and Developer. Nothing is guessed or bound for you: you choose every room,
    deleted), and create, import or delete rooms at any time. A room is one heating system: a space with radiators and
    underfloor heating is two rooms. Each room has a heating type: radiators with smart TRVs, underfloor heating, radiators
    with analog TRVs, or open radiators.
-3. **Devices and roles.** In a room's setup, **Add a device** lists Home Assistant's entities grouped by device, with the
-   roles each can hold: temperature sensor, actuator, setpoint input, window input, presence input. Tick the roles you
-   want; the entities of one device go together. A role marked "not reporting yet" can be ticked, and the engine refuses
-   it if the entity is not reporting when you save. A TRV's own temperature counts only if you give it the temperature
-   sensor role.
-4. **Sensor order.** A room with several temperature sensors uses them in your order, top first. Move them with the up
-   and down controls. From a later version, the engine switches to the next sensor when one fails, and back when it
-   recovers.
-5. **Calibration.** Each temperature sensor has an offset (−5.0 to +5.0 °C, default 0) added to its readings from a
+3. **Devices and roles.** In a room's setup, **Add devices** adds any number of Home Assistant devices in one pass. Each
+   entity is a row under its device: on the left its name, entity ID and current value, on the right its **Roles in this
+   room**, one checkbox per role it can hold: temperature sensor, actuator, setpoint input, window input, presence input.
+   A role marked "not reporting yet" can be ticked, and the engine refuses it if the entity is not reporting when you
+   save. In a room imported from an area, the list starts with the devices Home Assistant places in that area; **Show
+   all Home Assistant devices** lists the rest. A room you created lists everything. Entities of devices already added
+   are not listed: change those through the device's **Edit device**. **Refresh values** reads the values again. A TRV's
+   own temperature counts only if you give it the temperature sensor role.
+4. **Device cards.** Each device in the room shows its entities in use with their values and roles, and its other
+   entities under "Not used". **Edit device** lists every entity of the device: those in use first, then the others
+   marked **Not added**; ticking a role on one adds it. A device can hold each role only once, so you choose which
+   entity provides it. Moving the temperature sensor role to another entity resets that sensor's offset to 0, and the
+   panel says so before you save.
+5. **Temperature sensors.** The room's **Temperature sensors** card lists its sensors in your order, first at the top,
+   each with its device, entity and value. Change the order with **Move up** and **Move down**; the device list does not
+   move. A new sensor goes to the end, and after adding one the panel asks you to check the order. From a later version,
+   the engine uses the first healthy sensor, switches to the next when one fails, and back when it recovers.
+6. **Calibration.** Each temperature sensor has an offset (−5.0 to +5.0 °C, default 0) added to its readings from a
    later version; the readings stored stay as Home Assistant reports them. Set an offset in one place only: if you already
    set one on the device or in its integration, it is already in the value Home Assistant reports. Readings from the same
    device as the valve are usually less accurate, and the panel suggests an offset there.
-6. **Commissioning.** A room counts only once you commission it. A room needs a temperature sensor, plus an actuator when
+7. **Commissioning.** A room counts only once you commission it. A room needs a temperature sensor, plus an actuator when
    its heating type has smart TRVs or underfloor heating. Until then its tile says **Configured** and lists what is
    missing ("needs a temperature sensor", "needs an actuator"), and the commission control stays disabled. Commissioned:
    the engine considers the room. A change that would take away what a commissioned room needs (removing its last
    sensor, for example) is not saved at once: the panel says the change would decommission the room, and you choose
    **Save and decommission** or **Cancel**.
+
+Your choices are checked when you press **Add devices** or **Save**, not as you tick. If the engine refuses them, the
+panel keeps your ticks and shows one sentence naming what is wrong: the device, the role and the entities, for example
+a temperature sensor ticked on two entities of one device. Nothing is added until every device in the pass is accepted.
 
 Every change you make is a decision record, and a log line when `log_level` is `info` or `debug`.
 
@@ -160,7 +173,7 @@ The same image runs on its own, next to any Home Assistant you can reach. The Do
 separate from any add-on's.
 
 1. Pick the image for your machine: `ghcr.io/flevanti/tepore-amd64` or `ghcr.io/flevanti/tepore-aarch64` (Apple
-   silicon, Raspberry Pi), tagged with the version, for example `0.6.0`.
+   silicon, Raspberry Pi), tagged with the version, for example `0.7.0`.
 2. Create a writable volume for `/data` and put an `options.json` in it, readable only by you (mode `0600`):
 
    ```json
@@ -174,7 +187,7 @@ separate from any add-on's.
 3. Start it, publishing port 8099:
 
    ```
-   docker run -d --name tepore -v tepore-data:/data -p 8099:8099 ghcr.io/flevanti/tepore-aarch64:0.6.0
+   docker run -d --name tepore -v tepore-data:/data -p 8099:8099 ghcr.io/flevanti/tepore-aarch64:0.7.0
    ```
 
 4. Read the one-time setup code from `docker logs tepore` (the line "setup code for the first sign-in"). Open
