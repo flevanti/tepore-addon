@@ -3,6 +3,21 @@
 A local-first heating engine that runs beside Home Assistant. Every heating decision is made in your house, with no
 vendor cloud in the control loop.
 
+## Before updating to 0.8.0
+
+0.8.0 removes circuits. On its first start it updates the database in place: every room, device, role, sensor order,
+offset, mute flag, commissioning state and recorded decision is kept, and each circuit's name, type and maximum flow
+temperature are dropped (earlier decision records still show them). Rooms no longer belong to a circuit, and the setup
+no longer asks for one.
+
+1. Turn on the add-on option **Include store in backups** (`include_store_in_backups`), then take a Home Assistant
+   backup that includes Tepore. Without that option, the backup holds no Tepore data.
+2. Update. If the database update fails, Tepore rolls it back and enters safe mode with the database unchanged:
+   reinstall 0.7.0, which opens it as it is (even if you updated from an older version). Do not choose Start fresh.
+3. A version cannot be downgraded once it has updated the database: to go back to 0.7.0 after a successful update,
+   reinstall 0.7.0 and restore the backup from step 1.
+4. Reload any open Tepore panel after the update.
+
 ## What this version does
 
 This is an early release. It does not control any heating yet. It:
@@ -27,11 +42,9 @@ Everything is done in the Tepore panel: open **Tepore** in the Home Assistant si
 Setup and Developer. Nothing is guessed or bound for you: you choose every room, device, role and order.
 
 1. **First run.** An empty engine shows "Set up your home" with two choices: **Import rooms from Home Assistant areas**,
-   or **Create a room**. Both first ask for a circuit when there is none (default name "Main", type radiator). An import
-   creates one room per area you pick, once: rooms do not stay in sync with the areas. You choose one heating type for
+   or **Create a room**. An import creates one room per area you pick, once: rooms do not stay in sync with the areas. You choose one heating type for
    all of them and can change it per area.
-2. **Circuits and rooms.** In Setup you can create, rename, retype and delete circuits (a circuit with rooms cannot be
-   deleted), and create, import or delete rooms at any time. A room is one heating system: a space with radiators and
+2. **Rooms.** In Setup you can create, import or delete rooms at any time. A room is one heating system: a space with radiators and
    underfloor heating is two rooms. Each room has a heating type: radiators with smart TRVs, underfloor heating, radiators
    with analog TRVs, or open radiators.
 3. **Devices and roles.** In a room's setup, **Add devices** adds any number of Home Assistant devices in one pass. Each
@@ -82,8 +95,8 @@ considers a room, mute decides whether it may write to a device. There is no roo
 
 ### Clear the setup
 
-**Setup → Clear the setup** removes every room, circuit and device binding (with their roles, sensor orders, offsets and
-mute flags) and returns to the first-run screen. The confirmation names how many rooms, circuits and devices will go; if
+**Setup → Clear the setup** removes every room and device binding (with their roles, sensor orders, offsets and
+mute flags) and returns to the first-run screen. The confirmation names how many rooms and devices will go; if
 the setup changed in the meantime, the panel shows the new counts and asks again. It keeps the home and its name, the
 recorded history (decisions and readings, until retention removes them), the add-on options and the sign-in token. This
 is not the same as **Start fresh** in safe mode, which sets the whole database aside.
@@ -141,6 +154,7 @@ repeats it every 5 minutes, and Home Assistant shows a notification.
 |---|---|
 | An option is invalid, or the options file is unreadable | Correct it in the add-on's Configuration tab (saving rewrites the file) and restart the add-on. |
 | The database was written by a newer version | Install that version or a later one: it opens the database as it is. |
+| A database update failed (it was rolled back) | Reinstall a version of Tepore that uses the schema the panel names (for 0.8.0: 0.7.0): it opens the database as it is. Do not start fresh: nothing is lost. Or restore a Home Assistant backup that includes Tepore's data. |
 | The database cannot be opened or read | **Start fresh** from the panel: the database files are moved aside (renamed with `.bad.` and a time), never deleted, and the engine starts with an empty database. Or restore a Home Assistant backup that includes Tepore's data (taken with `include_store_in_backups` on). |
 | A restored backup's data was rejected or could not be put in place | **Start fresh** from the panel (the backup's file is kept), or restore another backup. |
 | The check for a restored backup failed | Fix the cause named in the panel (for example a permission) and restart the add-on. |
@@ -173,7 +187,7 @@ The same image runs on its own, next to any Home Assistant you can reach. The Do
 separate from any add-on's.
 
 1. Pick the image for your machine: `ghcr.io/flevanti/tepore-amd64` or `ghcr.io/flevanti/tepore-aarch64` (Apple
-   silicon, Raspberry Pi), tagged with the version, for example `0.7.0`.
+   silicon, Raspberry Pi), tagged with the version, for example `0.8.0`.
 2. Create a writable volume for `/data` and put an `options.json` in it, readable only by you (mode `0600`):
 
    ```json
@@ -187,7 +201,7 @@ separate from any add-on's.
 3. Start it, publishing port 8099:
 
    ```
-   docker run -d --name tepore -v tepore-data:/data -p 8099:8099 ghcr.io/flevanti/tepore-aarch64:0.7.0
+   docker run -d --name tepore -v tepore-data:/data -p 8099:8099 ghcr.io/flevanti/tepore-aarch64:0.8.0
    ```
 
 4. Read the one-time setup code from `docker logs tepore` (the line "setup code for the first sign-in"). Open
@@ -198,7 +212,7 @@ separate from any add-on's.
 
    ```
    docker exec -e TEPORE_API_TOKEN=<setup code> tepore engine call engine.status
-   docker exec -e TEPORE_API_TOKEN=<token> tepore engine call circuits.create '{"name":"Main","type":"radiator"}'
+   docker exec -e TEPORE_API_TOKEN=<token> tepore engine call rooms.create '{"name":"Lounge","heating_type":"ufh"}'
    ```
 
    Keep the token out of shell history you share.
