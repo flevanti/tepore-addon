@@ -3,19 +3,18 @@
 A local-first heating engine that runs beside Home Assistant. Every heating decision is made in your house, with no
 vendor cloud in the control loop.
 
-## Before updating to 0.8.0
+## Before updating to 0.81.0
 
-0.8.0 removes circuits. On its first start it updates the database in place: every room, device, role, sensor order,
-offset, mute flag, commissioning state and recorded decision is kept, and each circuit's name, type and maximum flow
-temperature are dropped (earlier decision records still show them). Rooms no longer belong to a circuit, and the setup
-no longer asks for one.
+0.81.0 judges your commissioned rooms (health, sensor choice, demand) and sends room alerts as Home Assistant
+notifications. On its first start it updates the database in place: it adds the home's test target (5 °C) and a
+small table the engine uses to check that the database still accepts writes. Nothing is removed.
 
 1. Turn on the add-on option **Include store in backups** (`include_store_in_backups`), then take a Home Assistant
    backup that includes Tepore. Without that option, the backup holds no Tepore data.
 2. Update. If the database update fails, Tepore rolls it back and enters safe mode with the database unchanged:
-   reinstall 0.7.0, which opens it as it is (even if you updated from an older version). Do not choose Start fresh.
-3. A version cannot be downgraded once it has updated the database: to go back to 0.7.0 after a successful update,
-   reinstall 0.7.0 and restore the backup from step 1.
+   reinstall 0.8.0, which opens it as it is. Do not choose Start fresh.
+3. A version cannot be downgraded once it has updated the database: to go back to 0.8.0 after a successful update,
+   reinstall 0.8.0 and restore the backup from step 1.
 4. Reload any open Tepore panel after the update.
 
 ## What this version does
@@ -28,11 +27,32 @@ This is an early release. It does not control any heating yet. It:
 - keeps the links to the Home Assistant entities of bound devices up to date after every full read;
 - records the readings of every device bound to a room, and a decision record for every change you make;
 - has a panel in the Home Assistant sidebar where you set up your home (below), see the engine's status, and read its
-  log lines, decisions, readings and timeline in the Developer tab.
+  log lines, decisions, readings and timeline in the Developer tab;
+- judges every commissioned room: which of its sensors drives it, whether each reading is valid (your calibration
+  offsets now apply), its health, and whether it would call for heat.
 
-It writes nothing to any device. Its only writes to Home Assistant are persistent notifications: one when the engine
-enters safe mode on a problem it can explain (what is wrong and what you can do, at most once an hour for the same
-problem). A fixed problem's notification is cleared at the next healthy start.
+**Room health.** A commissioned room's tile shows its health, its reading and when it was taken, the target and its
+demand ("Heating" with a percentage, or "Idle"):
+
+- **OK**: the first sensor in its list drives the room.
+- **Degraded sensing**: a lower sensor drives it, because the first is not healthy. When the first has been healthy
+  for 5 minutes it takes over again; **Refresh sensors** on the tile switches at once.
+- **Blind**: no sensor is healthy; the room does not ask for heat.
+- **Missing actuator**: the heating type needs a valve or thermostat and none works; the room is left out.
+
+Until schedules arrive, every room's target is one **test target** you set on the Home tab (5–30 °C, default 5 °C).
+Demand drives nothing yet: no device and no boiler is controlled.
+
+**Alerts** arrive as Home Assistant notifications, also when Tepore runs in Docker with `ha_url`: the main sensor
+offline, a room blind, a missing actuator (each after 60 s), a device missing for 10 minutes, and a reading below
+5 °C (at once). A notification clears itself when the problem is gone. What to do: for a sensor offline or a
+device missing, check its battery and its connection in Home Assistant (or re-map it in the panel); for a blind room,
+check all its sensors; for a missing actuator, check its valve or thermostat; below 5 °C, check that the heating works. While Home Assistant is unreachable, rooms keep
+their state for 10 minutes, then show Blind.
+
+It writes nothing to any device. Its only writes to Home Assistant are persistent notifications: the room alerts
+above, and one when the engine enters safe mode on a problem it can explain (what is wrong and what you can do, at
+most once an hour for the same problem). A fixed problem's notification is cleared at the next healthy start.
 
 For this, the add-on uses Home Assistant's API through the Supervisor (`homeassistant_api`).
 
@@ -146,7 +166,7 @@ between starting fresh (the snapshot is kept at `/data/backup/engine.db.rejected
 
 ## Safe mode
 
-When the engine meets a problem it can explain at startup, it does not stop. It stays up in safe mode: it makes no
+When the engine meets a problem it can explain, at startup or when its database stops accepting writes, it does not stop. It stays up in safe mode: it makes no
 decisions, writes nothing to any device, and the Tepore panel shows what is wrong and what you can do. The add-on log
 repeats it every 5 minutes, and Home Assistant shows a notification.
 
@@ -154,10 +174,11 @@ repeats it every 5 minutes, and Home Assistant shows a notification.
 |---|---|
 | An option is invalid, or the options file is unreadable | Correct it in the add-on's Configuration tab (saving rewrites the file) and restart the add-on. |
 | The database was written by a newer version | Install that version or a later one: it opens the database as it is. |
-| A database update failed (it was rolled back) | Reinstall a version of Tepore that uses the schema the panel names (for 0.8.0: 0.7.0): it opens the database as it is. Do not start fresh: nothing is lost. Or restore a Home Assistant backup that includes Tepore's data. |
+| A database update failed (it was rolled back) | Reinstall a version of Tepore that uses the schema the panel names (for 0.81.0: 0.8.0): it opens the database as it is. Do not start fresh: nothing is lost. Or restore a Home Assistant backup that includes Tepore's data. |
 | The database cannot be opened or read | **Start fresh** from the panel: the database files are moved aside (renamed with `.bad.` and a time), never deleted, and the engine starts with an empty database. Or restore a Home Assistant backup that includes Tepore's data (taken with `include_store_in_backups` on). |
 | A restored backup's data was rejected or could not be put in place | **Start fresh** from the panel (the backup's file is kept), or restore another backup. |
 | The check for a restored backup failed | Fix the cause named in the panel (for example a permission) and restart the add-on. |
+| The database stopped accepting writes while running (for 2 minutes) | Fix the cause (for example free disk space) and restart the add-on. Or restore a Home Assistant backup that includes Tepore's data, or, last, **Start fresh**, which sets the database aside. |
 
 A version cannot be downgraded once it has updated the database. Going back to an older version is only possible by
 restoring a backup of that older version taken with `include_store_in_backups` on. Without such a backup, the older
@@ -187,7 +208,7 @@ The same image runs on its own, next to any Home Assistant you can reach. The Do
 separate from any add-on's.
 
 1. Pick the image for your machine: `ghcr.io/flevanti/tepore-amd64` or `ghcr.io/flevanti/tepore-aarch64` (Apple
-   silicon, Raspberry Pi), tagged with the version, for example `0.8.0`.
+   silicon, Raspberry Pi), tagged with the version, for example `0.81.0`.
 2. Create a writable volume for `/data` and put an `options.json` in it, readable only by you (mode `0600`):
 
    ```json
@@ -201,7 +222,7 @@ separate from any add-on's.
 3. Start it, publishing port 8099:
 
    ```
-   docker run -d --name tepore -v tepore-data:/data -p 8099:8099 ghcr.io/flevanti/tepore-aarch64:0.8.0
+   docker run -d --name tepore -v tepore-data:/data -p 8099:8099 ghcr.io/flevanti/tepore-aarch64:0.81.0
    ```
 
 4. Read the one-time setup code from `docker logs tepore` (the line "setup code for the first sign-in"). Open
