@@ -3,18 +3,18 @@
 A local-first heating engine that runs beside Home Assistant. Every heating decision is made in your house, with no
 vendor cloud in the control loop.
 
-## Before updating to 0.81.0
+## Before updating to 0.82.0
 
-0.81.0 judges your commissioned rooms (health, sensor choice, demand) and sends room alerts as Home Assistant
-notifications. On its first start it updates the database in place: it adds the home's test target (5 °C) and a
-small table the engine uses to check that the database still accepts writes. Nothing is removed.
+0.82.0 watches every bound device and flags one that has gone silent (below). On its first start it updates the
+database in place: it adds four columns to each device (when it was last heard, from which entity, since when it is
+silent, and its limit). Nothing is removed.
 
 1. Turn on the add-on option **Include store in backups** (`include_store_in_backups`), then take a Home Assistant
    backup that includes Tepore. Without that option, the backup holds no Tepore data.
 2. Update. If the database update fails, Tepore rolls it back and enters safe mode with the database unchanged:
-   reinstall 0.8.0, which opens it as it is. Do not choose Start fresh.
-3. A version cannot be downgraded once it has updated the database: to go back to 0.8.0 after a successful update,
-   reinstall 0.8.0 and restore the backup from step 1.
+   reinstall 0.81.0, which opens it as it is. Do not choose Start fresh.
+3. A version cannot be downgraded once it has updated the database: to go back to 0.81.0 after a successful update,
+   reinstall 0.81.0 and restore the backup from step 1.
 4. Reload any open Tepore panel after the update.
 
 ## What this version does
@@ -49,6 +49,24 @@ offline, a room blind, a missing actuator (each after 60 s), a device missing fo
 device missing, check its battery and its connection in Home Assistant (or re-map it in the panel); for a blind room,
 check all its sensors; for a missing actuator, check its valve or thermostat; below 5 °C, check that the heating works. While Home Assistant is unreachable, rooms keep
 their state for 10 minutes, then show Blind.
+
+**Silent devices.** Home Assistant can keep showing a battery device's last value for hours after it died. Tepore
+watches every bound device itself: any real update of any of its entities counts as the device talking. A device
+with no update for 4 hours is **silent**, and Tepore treats it as unavailable: a silent sensor no longer drives its
+room, a silent actuator counts as missing, and after 10 minutes the missing-device alert says it has had no update.
+Tepore is stricter than Home Assistant on purpose, and the device's line in Setup shows both: Tepore's verdict, when
+it last heard the device and from which entity, and whether Home Assistant still shows it available. The first real
+update clears it. After the add-on or Home Assistant restarts, every device gets a fresh 4 hours, but a device that
+was silent stays silent until it is heard.
+
+Some live devices only report when a value changes, and can stay quiet for more than 4 hours. To give Tepore
+something to hear, in Home Assistant open the device (**Settings → Devices & services → Devices**), and under
+**Diagnostic** enable its signal strength entity (often called "Linkquality" or "Signal strength"). If you use
+Zigbee2MQTT, enabling a device's **Last seen** entity works too: it changes on every message.
+
+**Attention dot.** The **Setup** tab shows a dot while a device needs attention: it is silent, Home Assistant has
+shown it unavailable for 2 minutes, or one of its links is broken. The device's line in its room's Setup page says
+which.
 
 It writes nothing to any device. Its only writes to Home Assistant are persistent notifications: the room alerts
 above, and one when the engine enters safe mode on a problem it can explain (what is wrong and what you can do, at
