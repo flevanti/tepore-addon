@@ -3,11 +3,12 @@
 A local-first heating engine that runs beside Home Assistant. Every heating decision is made in your house, with no
 vendor cloud in the control loop.
 
-## Before updating to 0.82.1
+## Before updating to 0.82.2
 
-0.82 watches every bound device and flags one that has gone silent (below); 0.82.1 shows the attention dot on time
-when a device turns unavailable. Coming from 0.81, its first start updates the database in place: it adds four columns to each device (when it was last heard, from which entity, since when it is
-silent, and its limit). Nothing is removed.
+0.82 watches every bound device and flags one that has gone silent (below). 0.82.1 shows the attention dot on time when
+a device turns unavailable. 0.82.2 names devices as Home Assistant does in notifications and records after a restart.
+Coming from 0.81, the first start updates the database in place: it adds four columns to each device (when it was last
+heard, from which entity, since when it is silent, and its limit). Nothing is removed.
 
 1. Turn on the add-on option **Include store in backups** (`include_store_in_backups`), then take a Home Assistant
    backup that includes Tepore. Without that option, the backup holds no Tepore data.
