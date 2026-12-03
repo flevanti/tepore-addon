@@ -3,19 +3,19 @@
 A local-first heating engine that runs beside Home Assistant. Every heating decision is made in your house, with no
 vendor cloud in the control loop.
 
-## Before updating to 0.82.2
+## Before updating to 0.83.0
 
-0.82 watches every bound device and flags one that has gone silent (below). 0.82.1 shows the attention dot on time when
-a device turns unavailable. 0.82.2 names devices as Home Assistant does in notifications and records after a restart.
-Coming from 0.81, the first start updates the database in place: it adds four columns to each device (when it was last
-heard, from which entity, since when it is silent, and its limit). Nothing is removed.
+0.83 shows what Tepore would set on each valve and thermostat, lets you choose how each follows its room, and adds
+**Replace** for a device (below). It still sends nothing. The first start updates the database in place: it adds one column
+to each device's roles (the strategy, **Offset** for every valve). Nothing is removed. After the update, a valve that
+reports no temperature of its own shows no plan until you pick **Bang-bang** for it.
 
 1. Turn on the add-on option **Include store in backups** (`include_store_in_backups`), then take a Home Assistant
    backup that includes Tepore. Without that option, the backup holds no Tepore data.
 2. Update. If the database update fails, Tepore rolls it back and enters safe mode with the database unchanged:
-   reinstall 0.81.0, which opens it as it is. Do not choose Start fresh.
-3. A version cannot be downgraded once it has updated the database: to go back to 0.81.0 after a successful update,
-   reinstall 0.81.0 and restore the backup from step 1.
+   reinstall 0.82.2, which opens it as it is. Do not choose Start fresh.
+3. A version cannot be downgraded once it has updated the database: to go back to 0.82.2 after a successful update,
+   reinstall 0.82.2 and restore the backup from step 1.
 4. Reload any open Tepore panel after the update.
 
 ## What this version does
@@ -30,7 +30,8 @@ This is an early release. It does not control any heating yet. It:
 - has a panel in the Home Assistant sidebar where you set up your home (below), see the engine's status, and read its
   log lines, decisions, readings and timeline in the Developer tab;
 - judges every commissioned room: which of its sensors drives it, whether each reading is valid (your calibration
-  offsets now apply), its health, and whether it would call for heat.
+  offsets now apply), its health, and whether it would call for heat;
+- works out what it would set on each room's valves and thermostats, and shows it without sending it.
 
 **Room health.** A commissioned room's tile shows its health, its reading and when it was taken, the target and its
 demand ("Heating" with a percentage, or "Idle"):
@@ -47,9 +48,31 @@ Demand drives nothing yet: no device and no boiler is controlled.
 **Alerts** arrive as Home Assistant notifications, also when Tepore runs in Docker with `ha_url`: the main sensor
 offline, a room blind, a missing actuator (each after 60 s), a device missing for 10 minutes, and a reading below
 5 °C (at once). A notification clears itself when the problem is gone. What to do: for a sensor offline or a
-device missing, check its battery and its connection in Home Assistant (or re-map it in the panel); for a blind room,
+device missing, check its battery and its connection in Home Assistant (or replace it in the panel); for a blind room,
 check all its sensors; for a missing actuator, check its valve or thermostat; below 5 °C, check that the heating works. While Home Assistant is unreachable, rooms keep
 their state for 10 minutes, then show Blind.
+
+**What Tepore would set.** In a commissioned room's setup, each valve or thermostat (a device with the actuator role)
+shows the target Tepore would give it, and why: for example "Would set 23.0 °C: the valve reads 3.0 °C warmer than the
+room". This version sends nothing. A valve sits next to a hot radiator and often reads warmer than the room, so its own
+target has to differ from the room's. Once Tepore controls the valve, ignore the target it shows. You choose how each
+valve follows its room, and Tepore never changes your choice:
+
+- **Offset**, the default: the valve's target is the room's target plus how much warmer (or colder) the valve reads than the
+  room, at most 5 °C either way. Right for most valves. The target moves at most once in 10 minutes, to spare the battery,
+  except when you change the room's target.
+- **Bang-bang**: 5 °C above the room's target while the room needs heat, and 5 °C when it does not. Pick it for a valve that
+  reports no temperature of its own, or behaves badly with Offset. It moves the valve more and overshoots more. From the
+  version that sends targets, a valve left on 5 °C stays there if Tepore stops, until you or Tepore change it.
+
+Tepore never goes above the room's target + 5 °C or below 5 °C. A valve that cannot go as low or as high as Tepore wants
+gets the nearest value it allows within that limit, and its card says so. When the valve is unavailable or silent, its
+last plan stays, and the card says what to check. When a room has had no working sensor for a minute, its valves would get
+the room's plain target, and the room still does not ask for heat. While Home Assistant is unreachable, every plan stays.
+
+**Measured by its own valve.** A room with smart TRVs whose sensor is on the same device as its valve shows a warning on
+its tile: such a sensor usually reads high near a hot radiator. A separate room sensor is better; without one, set the
+sensor's offset. If the device is a vendor's zone that measures with a wall thermostat, you can ignore the warning.
 
 **Silent devices.** Home Assistant can keep showing a battery device's last value for hours after it died. Tepore
 watches every bound device itself: any real update of any of its entities counts as the device talking. A device
@@ -99,6 +122,10 @@ Setup and Developer. Nothing is guessed or bound for you: you choose every room,
    marked **Not added**; ticking a role on one adds it. A device can hold each role only once, so you choose which
    entity provides it. Moving the temperature sensor role to another entity resets that sensor's offset to 0, and the
    panel says so before you save.
+   **Replace** puts a new device in the place of a broken or old one. Choose the new device's entity for each role the old
+   one has. The room, the place in the sensor list and the history stay. The new device starts muted, with no calibration
+   offset, and on Offset. If it cannot do everything the old one did, the panel lists the roles that would go and asks first.
+   Wake a battery device just before you save, for example by pressing its button: Tepore needs to see it reporting.
 5. **Temperature sensors.** The room's **Temperature sensors** card lists its sensors in your order, first at the top,
    each with its device, entity and value. Change the order with **Move up** and **Move down**; the device list does not
    move. A new sensor goes to the end, and after adding one the panel asks you to check the order. From a later version,
