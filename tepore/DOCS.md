@@ -3,19 +3,18 @@
 A local-first heating engine that runs beside Home Assistant. Every heating decision is made in your house, with no
 vendor cloud in the control loop.
 
-## Before updating to 0.83.0
+## Before updating to 0.84.0
 
-0.83 shows what Tepore would set on each valve and thermostat, lets you choose how each follows its room, and adds
-**Replace** for a device (below). It still sends nothing. The first start updates the database in place: it adds one column
-to each device's roles (the strategy, **Offset** for every valve). Nothing is removed. After the update, a valve that
-reports no temperature of its own shows no plan until you pick **Bang-bang** for it.
+0.84 gives every room a weekly schedule, lets you change a room by hand for a while, and has new everyday screens (below).
+It still sends nothing to any device. **After the update every room reads "Off"**: each starts with a schedule that is off all
+day, until you fill it. The home-wide test target is gone, and its value is not copied.
 
 1. Turn on the add-on option **Include store in backups** (`include_store_in_backups`), then take a Home Assistant
    backup that includes Tepore. Without that option, the backup holds no Tepore data.
 2. Update. If the database update fails, Tepore rolls it back and enters safe mode with the database unchanged:
-   reinstall 0.82.2, which opens it as it is. Do not choose Start fresh.
-3. A version cannot be downgraded once it has updated the database: to go back to 0.82.2 after a successful update,
-   reinstall 0.82.2 and restore the backup from step 1.
+   reinstall 0.83.0, which opens it as it is. Do not choose Start fresh.
+3. A version cannot be downgraded once it has updated the database: to go back to 0.83.0 after a successful update,
+   reinstall 0.83.0 and restore the backup from step 1.
 4. Reload any open Tepore panel after the update.
 
 ## What this version does
@@ -31,23 +30,41 @@ This is an early release. It does not control any heating yet. It:
   log lines, decisions, readings and timeline in the Developer tab;
 - judges every commissioned room: which of its sensors drives it, whether each reading is valid (your calibration
   offsets now apply), its health, and whether it would call for heat;
+- follows each room's schedule, and the changes you make by hand, to know what temperature the room should have;
 - works out what it would set on each room's valves and thermostats, and shows it without sending it.
 
-**Room health.** A commissioned room's tile shows its health, its reading and when it was taken, the target and its
+**Everyday use.** The Home tab has a tile per room: its temperature, four bars that show how much heat it asks for, and "Off",
+"Set to 20°" or "Heating to 21.5°". A hand means that somebody changed the temperature. A warning sign means that the room
+needs attention. Tap a tile to open the room, and move the slider to change its temperature, from Off (5 °C) to 30 °C.
+"Heating" says that the room asks for heat: this version still turns nothing on.
+
+**Changes by hand.** A change lasts 1 hour, or until the next scheduled change when that comes first. The sentence under the
+slider says when it ends. The pencil lets you choose how long: from 5 minutes up to the next scheduled change, or until you
+resume. **Resume schedule** goes back at once. A new temperature during a change keeps its end. A change by hand ends at its
+time also when Tepore or Home Assistant restarts. Changes on a thermostat itself are not followed yet.
+
+**Schedules.** Every room has one; a new room's is off all day. Open it with the calendar sign on the room's page, or with
+**Schedule** on its technical page. Choose whether every day is the same, whether Monday to Friday, Saturday and Sunday differ, or
+each day has its own. Then add times: each has the temperature from that time until the next. Nothing changes until you press
+**Save**, and **Also save to these rooms** gives the same schedule to other rooms. The times are in Home Assistant's time zone,
+which Tepore reads when it connects. A scheduled change happens within 30 seconds of its time.
+
+**The technical page.** The cog on a tile opens it: health, devices, sensors, valves and commissioning, as in Setup.
+
+**Room health.** A commissioned room's technical page shows its health, its reading and when it was taken, the target and its
 demand ("Heating" with a percentage, or "Idle"):
 
 - **OK**: the first sensor in its list drives the room.
 - **Degraded sensing**: a lower sensor drives it, because the first is not healthy. When the first has been healthy
-  for 5 minutes it takes over again; **Refresh sensors** on the tile switches at once.
+  for 5 minutes it takes over again; **Refresh sensors** there switches at once.
 - **Blind**: no sensor is healthy; the room does not ask for heat.
 - **Missing actuator**: the heating type needs a valve or thermostat and none works; the room is left out.
 
-Until schedules arrive, every room's target is one **test target** you set on the Home tab (5–30 °C, default 5 °C).
 Demand drives nothing yet: no device and no boiler is controlled.
 
 **Alerts** arrive as Home Assistant notifications, also when Tepore runs in Docker with `ha_url`: the main sensor
 offline, a room blind, a missing actuator (each after 60 s), a device missing for 10 minutes, and a reading below
-5 °C (at once). A notification clears itself when the problem is gone. What to do: for a sensor offline or a
+5 °C (at once). They also put the warning sign on the room's tile. A notification clears itself when the problem is gone. What to do: for a sensor offline or a
 device missing, check its battery and its connection in Home Assistant (or replace it in the panel); for a blind room,
 check all its sensors; for a missing actuator, check its valve or thermostat; below 5 °C, check that the heating works. While Home Assistant is unreachable, rooms keep
 their state for 10 minutes, then show Blind.
@@ -70,8 +87,8 @@ gets the nearest value it allows within that limit, and its card says so. When t
 last plan stays, and the card says what to check. When a room has had no working sensor for a minute, its valves would get
 the room's plain target, and the room still does not ask for heat. While Home Assistant is unreachable, every plan stays.
 
-**Measured by its own valve.** A room with smart TRVs whose sensor is on the same device as its valve shows a warning on
-its tile: such a sensor usually reads high near a hot radiator. A separate room sensor is better; without one, set the
+**Measured by its own valve.** A room with smart TRVs whose sensor is on the same device as its valve says so on
+its technical page: such a sensor usually reads high near a hot radiator. A separate room sensor is better; without one, set the
 sensor's offset. If the device is a vendor's zone that measures with a wall thermostat, you can ignore the warning.
 
 **Silent devices.** Home Assistant can keep showing a battery device's last value for hours after it died. Tepore
@@ -135,7 +152,7 @@ Setup and Developer. Nothing is guessed or bound for you: you choose every room,
    set one on the device or in its integration, it is already in the value Home Assistant reports. Readings from the same
    device as the valve are usually less accurate, and the panel suggests an offset there.
 7. **Commissioning.** A room counts only once you commission it. A room needs a temperature sensor, plus an actuator when
-   its heating type has smart TRVs or underfloor heating. Until then its tile says **Configured** and lists what is
+   its heating type has smart TRVs or underfloor heating. Until then its tile says **Not set up yet**, and its technical page lists what is
    missing ("needs a temperature sensor", "needs an actuator"), and the commission control stays disabled. Commissioned:
    the engine considers the room. A change that would take away what a commissioned room needs (removing its last
    sensor, for example) is not saved at once: the panel says the change would decommission the room, and you choose
@@ -152,7 +169,7 @@ Every change you make is a decision record, and a log line when `log_level` is `
 Mute is a safety switch, per device. A muted device is read, recorded and used like any other, but the engine never
 sends it a command. Every device starts muted when you bind it, and only you unmute it. Each device shows its state:
 "Muted: the engine reads this device but never sends it commands", or "Unmuted: the engine may send this device
-commands", which it does from a later version (schedules); until then this version writes nothing to any device anyway.
+commands", which it does from a later version; until then this version writes nothing to any device anyway.
 
 Mute is how you bind real devices before trusting the engine with them. While another system still controls your
 heating, keep the devices it controls muted. Moving from a running system, bind everything, watch what the engine would
@@ -162,7 +179,7 @@ considers a room, mute decides whether it may write to a device. There is no roo
 ### Clear the setup
 
 **Setup → Clear the setup** removes every room and device binding (with their roles, sensor orders, offsets and
-mute flags) and returns to the first-run screen. The confirmation names how many rooms and devices will go; if
+mute flags), every schedule and every change by hand, and returns to the first-run screen. The confirmation names how many rooms and devices will go; if
 the setup changed in the meantime, the panel shows the new counts and asks again. It keeps the home and its name, the
 recorded history (decisions and readings, until retention removes them), the add-on options and the sign-in token. This
 is not the same as **Start fresh** in safe mode, which sets the whole database aside.
