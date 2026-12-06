@@ -3,18 +3,19 @@
 A local-first heating engine that runs beside Home Assistant. Every heating decision is made in your house, with no
 vendor cloud in the control loop.
 
-## Before updating to 0.84.0
+## Before updating to 0.85.0
 
-0.84 gives every room a weekly schedule, lets you change a room by hand for a while, and has new everyday screens (below).
-It still sends nothing to any device. **After the update every room reads "Off"**: each starts with a schedule that is off all
-day, until you fill it. The home-wide test target is gone, and its value is not copied.
+0.85 redesigns the panel (below): coloured tiles, Settings in place of Setup, a page that says how each room is doing, a
+12-hour slider for how long a change lasts, schedules on any minute, and the outside temperature on Home. It still sends
+nothing to any device, and your rooms, schedules and changes by hand stay as they are.
 
-1. Turn on the add-on option **Include store in backups** (`include_store_in_backups`), then take a Home Assistant
-   backup that includes Tepore. Without that option, the backup holds no Tepore data.
+1. Turn on the add-on option **Include store in backups** (`include_store_in_backups`) **before you update**, then take a
+   Home Assistant backup that includes Tepore (the update dialog offers one). Without that option, the backup holds no
+   Tepore data.
 2. Update. If the database update fails, Tepore rolls it back and enters safe mode with the database unchanged:
-   reinstall 0.83.0, which opens it as it is. Do not choose Start fresh.
-3. A version cannot be downgraded once it has updated the database: to go back to 0.83.0 after a successful update,
-   reinstall 0.83.0 and restore the backup from step 1.
+   reinstall 0.84.0, which opens it as it is. Do not choose Start fresh.
+3. A version cannot be downgraded once it has updated the database: to go back to 0.84.0 after a successful update,
+   reinstall 0.84.0 and restore the backup from step 1.
 4. Reload any open Tepore panel after the update.
 
 ## What this version does
@@ -26,33 +27,52 @@ This is an early release. It does not control any heating yet. It:
   and follows their state; at `log_level: debug` the add-on log lists them and every change;
 - keeps the links to the Home Assistant entities of bound devices up to date after every full read;
 - records the readings of every device bound to a room, and a decision record for every change you make;
-- has a panel in the Home Assistant sidebar where you set up your home (below), see the engine's status, and read its
-  log lines, decisions, readings and timeline in the Developer tab;
+- has a panel in the Home Assistant sidebar where you use and set up your home (below), see the engine's status, and read
+  its log lines, decisions, readings and timeline in Developer tools;
 - judges every commissioned room: which of its sensors drives it, whether each reading is valid (your calibration
   offsets now apply), its health, and whether it would call for heat;
 - follows each room's schedule, and the changes you make by hand, to know what temperature the room should have;
 - works out what it would set on each room's valves and thermostats, and shows it without sending it.
 
-**Everyday use.** The Home tab has a tile per room: its temperature, four bars that show how much heat it asks for, and "Off",
-"Set to 20°" or "Heating to 21.5°". A hand means that somebody changed the temperature. A warning sign means that the room
-needs attention. Tap a tile to open the room, and move the slider to change its temperature, from Off (5 °C) to 30 °C.
-"Heating" says that the room asks for heat: this version still turns nothing on.
+**Everyday use.** The panel has two tabs, **Home** and **Settings**. Home has a tile per room: its temperature, four bars
+that show how much heat it asks for, and its target on a small coloured pill ("Off" in the same place). The tile has the
+colour of the room's temperature; a hand means that somebody changed the target. A room that does not heat, for any
+reason (not in use, setup not finished, or unable to heat), is a grey tile with a large ✕; a warning sign appears only
+when you need to act. Tap a tile to open the room, and move the slider to change its temperature, from Off (5 °C) to
+30 °C. Above the tiles: the outside temperature, **Away** and **Boost** (coming in a later version), and
+**Resume schedule · N** while N rooms are set by hand, which opens the rooms as small tiles to pick and resumes them
+together. Under the tiles, a short line such as "2 rooms heating · 3 set by hand", and the **Insights** tile, which lists
+what later versions will show.
 
 **Changes by hand.** A change lasts 1 hour, or until the next scheduled change when that comes first. The sentence under the
-slider says when it ends. The pencil lets you choose how long: from 5 minutes up to the next scheduled change, or until you
-resume. **Resume schedule** goes back at once. A new temperature during a change keeps its end. A change by hand ends at its
-time also when Tepore or Home Assistant restarts. Changes on a thermostat itself are not followed yet.
+slider says when it ends. The pencil opens a 12-hour line to choose how long: drag along it (5-minute steps up to 2 hours,
+15 minutes up to 4, 30 minutes up to 12), use − and + for single minutes, tap the calendar for "until the next scheduled
+change" or ∞ for "until I resume". A change may last past the next scheduled change, up to 12 hours. **Resume schedule**
+goes back at once. A new temperature during a change keeps its end. A change by hand ends at its time also when Tepore or
+Home Assistant restarts. Changes on a thermostat itself are not followed yet.
 
-**Schedules.** Every room has one; a new room's is off all day. Open it with the calendar sign on the room's page, or with
-**Schedule** on its technical page. Choose whether every day is the same, whether Monday to Friday, Saturday and Sunday differ, or
-each day has its own. Then add times: each has the temperature from that time until the next. Nothing changes until you press
-**Save**, and **Also save to these rooms** gives the same schedule to other rooms. The times are in Home Assistant's time zone,
-which Tepore reads when it connects. A scheduled change happens within 30 seconds of its time.
+**Schedules.** Every room has one; a new room's is off all day. Open it with the calendar sign on the room's page, or from
+the room's page in Settings. Choose whether every day is the same, whether Monday to Friday, Saturday and Sunday differ, or
+each day has its own. Then add times, on any minute, with your phone's time picker: each block shows when it ends, and a
+coloured bar shows the day. A block lasts until the next one starts; the last lasts until midnight. Nothing changes until
+you press **Save**, and **Also save to these rooms** gives the same schedule to other rooms. The times are in Home
+Assistant's time zone, which Tepore reads when it connects. A scheduled change happens within 30 seconds of its time.
 
-**The technical page.** The cog on a tile opens it: health, devices, sensors, valves and commissioning, as in Setup.
+**How a room is doing.** The small pulse sign on a tile (and the warning sign, when there is one) opens the room's status
+page: the most important problem in one sentence ("and 2 more" opens the rest), or "All good"; then its temperature,
+heating, target and valves, each opening a page with the detail; and its devices, each with a coloured dot and when it was
+last heard. A device opens its own page: its state, what it does, its reading and offset, what Tepore would set, and its
+Home Assistant entities. The cog opens the room's settings.
 
-**Room health.** A commissioned room's technical page shows its health, its reading and when it was taken, the target and its
-demand ("Heating" with a percentage, or "Idle"):
+**Appearance.** Settings › Appearance: Automatic, Light or Dark; the colour scale for temperatures; whether tiles are
+always coloured or only while heating; whether the target pill is coloured. These are kept on each phone, not in Tepore.
+
+**Outside.** Settings › Home › Outside chooses where the outside temperature on Home comes from: **Automatic** (the first
+weather service in Home Assistant that works) or a weather service you pick. It is shown only; heating uses it from a later
+version.
+
+**Room health.** A room in use shows its health on its status page (Heating › Health), and its demand ("Asking for heat"
+with a percentage, or "Not asking for heat"):
 
 - **OK**: the first sensor in its list drives the room.
 - **Degraded sensing**: a lower sensor drives it, because the first is not healthy. When the first has been healthy
@@ -69,7 +89,7 @@ device missing, check its battery and its connection in Home Assistant (or repla
 check all its sensors; for a missing actuator, check its valve or thermostat; below 5 °C, check that the heating works. While Home Assistant is unreachable, rooms keep
 their state for 10 minutes, then show Blind.
 
-**What Tepore would set.** In a commissioned room's setup, each valve or thermostat (a device with the actuator role)
+**What Tepore would set.** On a room's status page (Valves) and its Devices page in Settings, each valve or thermostat (a device with the actuator role)
 shows the target Tepore would give it, and why: for example "Would set 23.0 °C: the valve reads 3.0 °C warmer than the
 room". This version sends nothing. A valve sits next to a hot radiator and often reads warmer than the room, so its own
 target has to differ from the room's. Once Tepore controls the valve, ignore the target it shows. You choose how each
@@ -88,14 +108,14 @@ last plan stays, and the card says what to check. When a room has had no working
 the room's plain target, and the room still does not ask for heat. While Home Assistant is unreachable, every plan stays.
 
 **Measured by its own valve.** A room with smart TRVs whose sensor is on the same device as its valve says so on
-its technical page: such a sensor usually reads high near a hot radiator. A separate room sensor is better; without one, set the
+its status page: such a sensor usually reads high near a hot radiator. A separate room sensor is better; without one, set the
 sensor's offset. If the device is a vendor's zone that measures with a wall thermostat, you can ignore the warning.
 
 **Silent devices.** Home Assistant can keep showing a battery device's last value for hours after it died. Tepore
 watches every bound device itself: any real update of any of its entities counts as the device talking. A device
 with no update for 4 hours is **silent**, and Tepore treats it as unavailable: a silent sensor no longer drives its
 room, a silent actuator counts as missing, and after 10 minutes the missing-device alert says it has had no update.
-Tepore is stricter than Home Assistant on purpose, and the device's line in Setup shows both: Tepore's verdict, when
+Tepore is stricter than Home Assistant on purpose, and the device's card under Settings › Rooms › the room › Devices shows both: Tepore's verdict, when
 it last heard the device and from which entity, and whether Home Assistant still shows it available. The first real
 update clears it. After the add-on or Home Assistant restarts, every device gets a fresh 4 hours, but a device that
 was silent stays silent until it is heard.
@@ -105,9 +125,9 @@ something to hear, in Home Assistant open the device (**Settings → Devices & s
 **Diagnostic** enable its signal strength entity (often called "Linkquality" or "Signal strength"). If you use
 Zigbee2MQTT, enabling a device's **Last seen** entity works too: it changes on every message.
 
-**Attention dot.** The **Setup** tab shows a dot while a device needs attention: it is silent, Home Assistant has
-shown it unavailable for 2 minutes, or one of its links is broken. The device's line in its room's Setup page says
-which.
+**Attention dot.** The **Settings** tab shows a dot while a device needs attention: it is silent, Home Assistant has
+shown it unavailable for 2 minutes, or one of its links is broken. Settings › Rooms puts the dot on the room, and the
+room's status page says which device and why.
 
 It writes nothing to any device. Its only writes to Home Assistant are persistent notifications: the room alerts
 above, and one when the engine enters safe mode on a problem it can explain (what is wrong and what you can do, at
@@ -117,16 +137,18 @@ For this, the add-on uses Home Assistant's API through the Supervisor (`homeassi
 
 ## Setting up your home
 
-Everything is done in the Tepore panel: open **Tepore** in the Home Assistant sidebar. The panel has three tabs: Home,
-Setup and Developer. Nothing is guessed or bound for you: you choose every room, device, role and order.
+Everything is done in the Tepore panel: open **Tepore** in the Home Assistant sidebar, then **Settings**: Rooms, Add rooms,
+Home, Appearance and Advanced (Developer tools, the version, Clear the setup). From 900 px wide the list stays on the left. Nothing is guessed or bound for you: you choose every room, device, role and order.
 
 1. **First run.** An empty engine shows "Set up your home" with two choices: **Import rooms from Home Assistant areas**,
    or **Create a room**. An import creates one room per area you pick, once: rooms do not stay in sync with the areas. You choose one heating type for
    all of them and can change it per area.
-2. **Rooms.** In Setup you can create, import or delete rooms at any time. A room is one heating system: a space with radiators and
+2. **Rooms.** Settings › Add rooms creates a room or imports Home Assistant areas at any time; Settings › Rooms lists them,
+   and a room's page has Name and type, Schedule, Temperature sensors, Devices, How it's doing, the **In use** switch and
+   **Delete this room**. A room is one heating system: a space with radiators and
    underfloor heating is two rooms. Each room has a heating type: radiators with smart TRVs, underfloor heating, radiators
    with analog TRVs, or open radiators.
-3. **Devices and roles.** In a room's setup, **Add devices** adds any number of Home Assistant devices in one pass. Each
+3. **Devices and roles.** On a room's Devices page, **Add devices** adds any number of Home Assistant devices in one pass. Each
    entity is a row under its device: on the left its name, entity ID and current value, on the right its **Roles in this
    room**, one checkbox per role it can hold: temperature sensor, actuator, setpoint input, window input, presence input.
    A role marked "not reporting yet" can be ticked, and the engine refuses it if the entity is not reporting when you
@@ -143,18 +165,19 @@ Setup and Developer. Nothing is guessed or bound for you: you choose every room,
    one has. The room, the place in the sensor list and the history stay. The new device starts muted, with no calibration
    offset, and on Offset. If it cannot do everything the old one did, the panel lists the roles that would go and asks first.
    Wake a battery device just before you save, for example by pressing its button: Tepore needs to see it reporting.
-5. **Temperature sensors.** The room's **Temperature sensors** card lists its sensors in your order, first at the top,
-   each with its device, entity and value. Change the order with **Move up** and **Move down**; the device list does not
-   move. A new sensor goes to the end, and after adding one the panel asks you to check the order. From a later version,
+5. **Temperature sensors.** The room's **Temperature sensors** page lists its sensors in your order, first at the top,
+   each with its value with the offset applied, "Used now" on the one the room uses, and when it was last heard. Change the
+   order with ↑ and ↓; the device list does not move. A new sensor goes to the end, and after adding one the panel asks you to check the order. From a later version,
    the engine uses the first healthy sensor, switches to the next when one fails, and back when it recovers.
-6. **Calibration.** Each temperature sensor has an offset (−5.0 to +5.0 °C, default 0) added to its readings from a
+6. **Calibration.** Each temperature sensor has an offset (−5.0 to +5.0 °C, default 0, set with − and + by 0.1 °C on the
+   Temperature sensors page) added to its readings from a
    later version; the readings stored stay as Home Assistant reports them. Set an offset in one place only: if you already
    set one on the device or in its integration, it is already in the value Home Assistant reports. Readings from the same
    device as the valve are usually less accurate, and the panel suggests an offset there.
-7. **Commissioning.** A room counts only once you commission it. A room needs a temperature sensor, plus an actuator when
-   its heating type has smart TRVs or underfloor heating. Until then its tile says **Not set up yet**, and its technical page lists what is
-   missing ("needs a temperature sensor", "needs an actuator"), and the commission control stays disabled. Commissioned:
-   the engine considers the room. A change that would take away what a commissioned room needs (removing its last
+7. **In use.** A room counts only once you turn on its **In use** switch. A room needs a temperature sensor, plus an actuator
+   when its heating type has smart TRVs or underfloor heating. Until then its tile is a grey ✕ and Settings says **Not in
+   use**; turning the switch on says what is missing ("It has no temperature sensor. Add one under Devices first."). In use:
+   the engine considers the room. Turning it off asks first; a change by hand running in it goes. A change that would take away what a commissioned room needs (removing its last
    sensor, for example) is not saved at once: the panel says the change would decommission the room, and you choose
    **Save and decommission** or **Cancel**.
 
@@ -178,16 +201,16 @@ considers a room, mute decides whether it may write to a device. There is no roo
 
 ### Clear the setup
 
-**Setup → Clear the setup** removes every room and device binding (with their roles, sensor orders, offsets and
+**Settings › Advanced › Clear the setup** removes every room and device binding (with their roles, sensor orders, offsets and
 mute flags), every schedule and every change by hand, and returns to the first-run screen. The confirmation names how many rooms and devices will go; if
 the setup changed in the meantime, the panel shows the new counts and asks again. It keeps the home and its name, the
 recorded history (decisions and readings, until retention removes them), the add-on options and the sign-in token. This
 is not the same as **Start fresh** in safe mode, which sets the whole database aside.
 
-### Developer tab
+### Developer tools
 
-The Developer tab is for checking what the engine does, without a shell. It is visible to everyone signed in to the
-panel.
+Developer tools (Settings › Advanced) are for checking what the engine does, without a shell. They are visible to everyone
+signed in to the panel; **← Settings** goes back.
 - **Status:** the engine's status, key fields first, then the whole of it.
 - **Logs:** the engine's most recent 1 000 log lines, live, filtered by level and module, with a pause control. It shows
   the engine's `log_level`: lines below it are not kept, so an empty view at `warn` is expected. Tokens are replaced by
