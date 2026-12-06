@@ -28,7 +28,11 @@ This is an early release. It does not control any heating yet. It:
 - keeps the links to the Home Assistant entities of bound devices up to date after every full read;
 - records the readings of every device bound to a room, and a decision record for every change you make;
 - has a panel in the Home Assistant sidebar where you use and set up your home (below), see the engine's status, and read
-  its log lines, decisions, readings and timeline in Developer tools;
+  its log lines, decisions, readings and timeline in Developer tools. Every Home Assistant user sees it: admins get all of
+  it, and the people in your household who are not admins get the everyday screens (Home, the rooms' temperatures,
+  Resume, the schedules and how each room is doing); users in Home Assistant's read-only group see Home only, with
+  nothing to press. Settings and Developer tools are for admins, and the engine refuses everything else to the others.
+  Home's last line names your role: admin, household or read-only;
 - judges every commissioned room: which of its sensors drives it, whether each reading is valid (your calibration
   offsets now apply), its health, and whether it would call for heat;
 - follows each room's schedule, and the changes you make by hand, to know what temperature the room should have;
@@ -137,8 +141,9 @@ For this, the add-on uses Home Assistant's API through the Supervisor (`homeassi
 
 ## Setting up your home
 
-Everything is done in the Tepore panel: open **Tepore** in the Home Assistant sidebar, then **Settings**: Rooms, Add rooms,
-Home, Appearance and Advanced (Developer tools, the version, Clear the setup). From 900 px wide the list stays on the left. Nothing is guessed or bound for you: you choose every room, device, role and order.
+Everything is done in the Tepore panel, as a Home Assistant admin: open **Tepore** in the Home Assistant sidebar, then
+**Settings**: Rooms, Add rooms, Home, Appearance and Advanced (Developer tools, the version, Clear the setup). A household
+member who is not an admin sees only Appearance there, and a card saying who Tepore thinks they are. From 900 px wide the list stays on the left. Nothing is guessed or bound for you: you choose every room, device, role and order.
 
 1. **First run.** An empty engine shows "Set up your home" with two choices: **Import rooms from Home Assistant areas**,
    or **Create a room**. An import creates one room per area you pick, once: rooms do not stay in sync with the areas. You choose one heating type for
@@ -209,8 +214,8 @@ is not the same as **Start fresh** in safe mode, which sets the whole database a
 
 ### Developer tools
 
-Developer tools (Settings › Advanced) are for checking what the engine does, without a shell. They are visible to everyone
-signed in to the panel; **← Settings** goes back.
+Developer tools (Settings › Advanced) are for checking what the engine does, without a shell. They are visible to Home
+Assistant admins (and to the API token in Docker); **← Settings** goes back.
 - **Status:** the engine's status, key fields first, then the whole of it.
 - **Logs:** the engine's most recent 1 000 log lines, live, filtered by level and module, with a pause control. It shows
   the engine's `log_level`: lines below it are not kept, so an empty view at `warn` is expected. Tokens are replaced by

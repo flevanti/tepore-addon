@@ -1,6 +1,6 @@
 {
   "name": "Tepore",
-  "version": "0.85.0",
+  "version": "0.86.0",
   "slug": "tepore",
   "description": "Local-first heating engine that controls your thermostats, TRVs and boiler with no vendor cloud in the loop",
   "arch": ["amd64", "aarch64"],
@@ -11,6 +11,7 @@
   "ingress": true,
   "ingress_port": 8099,
   "panel_icon": "mdi:radiator",
+  "panel_admin": false,
   "homeassistant_api": true,
   "timeout": 20,
   "backup": "hot",
