@@ -121,14 +121,31 @@ sensor's offset. If the device is a vendor's zone that measures with a wall ther
 
 **Silent devices.** Home Assistant can keep showing a battery device's last value for hours after it died. Tepore
 watches every bound device itself: any real update of any of its entities counts as the device talking. A device
-with no update for 4 hours is **silent**, and Tepore treats it as unavailable: a silent sensor no longer drives its
+with no update for the silence limit (4 hours unless you change it, below) is **silent**, and Tepore treats it as
+unavailable: a silent sensor no longer drives its
 room, a silent actuator counts as missing, and after 10 minutes the missing-device alert says it has had no update.
 Tepore is stricter than Home Assistant on purpose, and the device's card under Settings › Rooms › the room › Devices shows both: Tepore's verdict, when
 it last heard the device and from which entity, and whether Home Assistant still shows it available. The first real
-update clears it. After the add-on or Home Assistant restarts, every device gets a fresh 4 hours, but a device that
-was silent stays silent until it is heard.
+update clears it. After the add-on or Home Assistant restarts, every device gets the full limit again, but a device
+that was silent stays silent until it is heard.
 
-Some live devices only report when a value changes, and can stay quiet for more than 4 hours. To give Tepore
+**The silence limit and pings.** Settings › Advanced › **Silent devices** sets the limit for every device, from 1 to
+12 hours in steps of 15 minutes, and shows when the pings fall. A shorter time marks quiet devices silent sooner,
+sensors too, and their rooms may stop heating until they report; raising it again brings back every device last heard
+within the new time (while Tepore is connected to Home Assistant: a device left silent by a raise saved during an
+outage comes back at its next report). Battery valves often sleep while nothing changes, so Tepore **pings** each unmuted valve it sends
+targets to once it has been quiet for 70% of the limit, and again at 80%: it sends the valve the target it already
+shows, so nothing moves, and the valve's report counts as it talking. A valve that answers is not marked silent; one
+that answers neither ping goes silent at the limit, as before. A valve that never reports on its own and always
+answers is pinged about 8.6 times a day at 4 hours, 34 at 1 hour; a valve written through its maker's cloud is pinged
+through the cloud too, and counts against the maker's limit (Tado allows about 100 calls a day). Every ping and its
+answer is in Developer tools › Decisions (`command.sent` reason `ping`, `command.ping_answered`,
+`command.ping_missed`). An answer shows only when the device reports a value that changed, on any of its entities: a
+valve whose only entity is its thermostat may answer unseen. With Zigbee2MQTT, enabling its **Last seen** setting and
+the device's Last seen entity in Home Assistant is expected to make every answer visible. After the update, the clock
+starts again: the first pings fall 70% and 80% of the limit later.
+
+Some live devices only report when a value changes, and can stay quiet longer than the limit. To give Tepore
 something to hear, in Home Assistant open the device (**Settings → Devices & services → Devices**), and under
 **Diagnostic** enable its signal strength entity (often called "Linkquality" or "Signal strength"). If you use
 Zigbee2MQTT, enabling a device's **Last seen** entity works too: it changes on every message.
