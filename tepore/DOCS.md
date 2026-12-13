@@ -65,7 +65,7 @@ coloured bar shows the day. A block lasts until the next one starts; the last la
 you press **Save**, and **Also save to these rooms** gives the same schedule to other rooms. The times are in Home
 Assistant's time zone, which Tepore reads when it connects. A scheduled change happens within 30 seconds of its time.
 
-**How a room is doing: Room insight.** The small ⓘ on a tile (and the warning sign, when there is one) opens Room
+**How a room is doing: Room insight.** The small pulse sign on a tile (and the warning sign, when there is one) opens Room
 insight, one page for the room: the most important problem in one sentence ("and 2 more" opens the rest), or "All good";
 then five sections that open in place, each showing its main value while closed. **Temperature**: which sensor is used,
 the backups and each reading. **Heating**: whether the room asks for heat, where it starts and stops, and its health.
@@ -257,8 +257,25 @@ Assistant to show it. Room insight › Valves shows each device:
 - a ring with "!": no answer yet, or Home Assistant refused it; Tepore tries again at about 30 seconds, 1½ and 3½ minutes;
 - a green check: the device shows the value Tepore planned;
 - a small triangle: something needs you: no answer after 5 minutes (Tepore stops trying until the plan changes or the
-  device is heard again), the device not in Heat mode, or a setting changed on the device again and again;
+  device is heard again), a device that is not ready to heat and that Tepore could not switch, or a setting changed on
+  the device again and again;
 - a grey dot: muted.
+
+### Keeping a valve ready to heat
+
+From 0.90.0 Tepore switches an unmuted valve to the mode it heats in, and puts it back when the valve leaves it (its
+own schedule, a change on the device, a reload in Home Assistant). **Updating to 0.90.0 does this at once for every
+unmuted valve that was sitting in another mode**: before, Tepore only told you. A muted device is left alone.
+
+- Tepore sets the temperature first when the valve shows another one, then the mode, then (for most valves) the
+  temperature once more. The room shows "Switching to heating…" meanwhile.
+- For most valves the mode is Home Assistant's own (Heat). For some models the real switch is a preset; Tepore knows
+  those models from its built-in profiles.
+- A valve that has just come back from "unavailable" is left alone for a minute first.
+- Tepore never switches a valve off: a room that is Off is held at 5 °C.
+- If a valve keeps being switched away (3 times in an hour), or does not switch within 5 minutes, or Tepore cannot
+  switch it at all (it does not know the model, or Home Assistant does not offer the mode), the room says so and
+  Home Assistant shows a notification.
 
 A change made on the device itself is set back to Tepore's value (at most once every 30 seconds); after three in an hour
 the room warns you: look for the device's own schedule, or turn on its child lock. A device that Home Assistant reaches
