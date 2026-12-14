@@ -285,6 +285,29 @@ device keeps the last value Tepore wrote.
 
 On a room's temperature page, a change waits 1.5 seconds before it is sent, with Undo, so a quick correction is one change.
 
+### Profiles
+
+A **profile** tells Tepore how one device model behaves: what it reports, what it accepts, and how to tell a valve is
+able to heat. **Settings › Advanced › Profiles** lists the profiles built into Tepore, each with its match rules (the
+integration, maker and model it fits), the devices using it and its text. A device no profile fits uses `generic`.
+Room insight shows, for each device, its integration, maker and model, which profile it has and why, and what Tepore
+can do with it.
+
+- **A device keeps its profile.** From 0.91.0 Tepore picks a device's profile when it starts and when the device is
+  added or replaced, and keeps it: a maker or model that changes in Home Assistant no longer moves a device by itself.
+  The page says when a **Re-scan** would change something; Re-scan shows which devices would move and why, and Apply
+  does it.
+- **The dev profile** is one profile you write yourself, to try how a device model behaves before a release supports
+  it. **New** starts it from a copy of a built-in profile; it is always named `dev`, is matched before every built-in
+  profile, and a setting it leaves out takes `generic`'s value. Save checks that the text is well formed and names the
+  line of a mistake; it does not check that the values make sense. **In use** turns it off without losing the text.
+  It is meant for a computer: the editor works on a phone, but it is not comfortable there.
+- **Nothing moves without asking.** A Save, the In use switch, Remove and a Re-scan first list the devices that would
+  change profile, from which to which, and wait for your yes. A change applies at once, with no restart: a valve whose
+  heating mode changed is switched again as needed. A room with a device on the dev profile shows a small document
+  icon on its tile, for everyone in the home.
+- The page is for Home Assistant admins.
+
 ### Clear the setup
 
 **Settings › Advanced › Clear the setup** removes every room and device binding (with their roles, sensor orders, offsets and
@@ -351,6 +374,8 @@ repeats it every 5 minutes, and Home Assistant shows a notification.
 | The database cannot be opened or read | **Start fresh** from the panel: the database files are moved aside (renamed with `.bad.` and a time), never deleted, and the engine starts with an empty database. Or restore a Home Assistant backup that includes Tepore's data (taken with `include_store_in_backups` on). |
 | A restored backup's data was rejected or could not be put in place | **Start fresh** from the panel (the backup's file is kept), or restore another backup. |
 | The check for a restored backup failed | Fix the cause named in the panel (for example a permission) and restart the add-on. |
+| Tepore's built-in profiles cannot be loaded | Update Tepore, or restore the backup Home Assistant made before the update. The panel shows the file at fault. |
+| The dev profile cannot be loaded (after an update, its text no longer passes) | **Start without the dev profile** from the panel: it is turned off and its text is kept. Then correct the line the panel names in Settings › Advanced › Profiles and turn it on again. |
 | The database stopped accepting writes while running (for 2 minutes) | Fix the cause (for example free disk space) and restart the add-on. Or restore a Home Assistant backup that includes Tepore's data, or, last, **Start fresh**, which sets the database aside. |
 
 A version cannot be downgraded once it has updated the database. Going back to an older version is only possible by
