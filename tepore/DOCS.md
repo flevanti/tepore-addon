@@ -56,7 +56,8 @@ slider says when it ends. The pencil opens a 12-hour line to choose how long: dr
 15 minutes up to 4, 30 minutes up to 12), use − and + for single minutes, tap the calendar for "until the next scheduled
 change" or ∞ for "until I resume". A change may last past the next scheduled change, up to 12 hours. **Resume schedule**
 goes back at once. A new temperature during a change keeps its end. A change by hand ends at its time also when Tepore or
-Home Assistant restarts. Changes on a thermostat itself are not followed yet.
+Home Assistant restarts. Changes on a thermostat itself are not followed yet: Tepore puts the thermostat back to the
+room's target (Wall thermostats, below).
 
 **Schedules.** Every room has one; a new room's is off all day. Open it with the calendar sign on the room's page (a room
 has that page once it is in use). Choose whether every day is the same, whether Monday to Friday, Saturday and Sunday differ, or
@@ -67,20 +68,21 @@ Assistant's time zone, which Tepore reads when it connects. A scheduled change h
 
 **How a room is doing: Room insight.** The small pulse sign on a tile (and the warning sign, when there is one) opens Room
 insight, one page for the room: the most important problem in one sentence ("and 2 more" opens the rest), or "All good";
-then five sections that open in place, each showing its main value while closed. **Temperature**: which sensor is used,
+then four sections that open in place, each showing its main value while closed. **Temperature**: which sensor is used,
 the backups and each reading. **Heating**: whether the room asks for heat, where it starts and stops, and its health.
-**Target**: the room's target and today's schedule as a bar. **Valves**: what each valve is set to, right under the
-room's target, whether the valve confirmed it, and why it differs from the room's target. **Devices**: each device with
-a coloured dot and when it was last heard; a device opens to its connection, its last ping, what it does, its profile
-and whether it is muted. The page only shows: rooms and devices are changed in **Settings**, which the tab bar opens.
+**Target**: the room's target and today's schedule as a bar. **Devices**: each device with a coloured dot and when it
+was last heard; a valve or thermostat Tepore sends a target to also shows what it was sent and whether it confirmed it,
+with the room's note at the top. A device opens to its plan (the value, how it follows the room, and why it differs from
+the room's target), its connection, its last ping, what it does, its profile and whether it is muted. The page only shows: rooms and devices are changed in **Settings**, which the tab bar opens.
 A room that is not in use opens this page too.
 
-**Check now.** A valve that sleeps to save its battery can look silent while it is alive. In Room insight › Devices,
-open the valve and press **Check now**: Tepore sends it the target temperature Home Assistant already shows for it,
-and waits about 2 minutes for the valve to report. "Answered" means it is working; "No answer" means it
-is asleep or out of reach, and it stays silent until it reports. Admins and household members can press it. Tepore says
-why when it cannot check: the device is muted, Home Assistant shows it as unavailable, Tepore is sending to it just now,
-or the valve shows another target than Tepore planned (Tepore corrects that by itself once the valve is heard).
+**Check now.** A valve or thermostat that sleeps to save its battery can look silent while it is alive. In Room
+insight › Devices, open the device and press **Check now**: Tepore sends it the target temperature Home Assistant
+already shows for it, and waits about 2 minutes for the device to report. "Answered" means it is working; "No answer"
+means it is asleep or out of reach, and it stays silent until it reports. Admins and household members can press it.
+Tepore says why when it cannot check: the device is muted, Home Assistant shows it as unavailable, Tepore is sending to
+it just now, or the device shows another target than Tepore planned (Tepore corrects that by itself once the device is
+heard).
 
 **The two halves of the panel.** Home, a room's temperature and schedule and Room insight are for every day; Settings
 is for setting up. Nothing on one side leads into the other: the **Home** and **Settings** tabs do. The panel's own Back
@@ -113,8 +115,9 @@ device missing, check its battery and its connection in Home Assistant (or repla
 check all its sensors; for a missing actuator, check its valve or thermostat; below 5 °C, check that the heating works. While Home Assistant is unreachable, rooms keep
 their state for 10 minutes, then show Blind.
 
-**What Tepore sets.** In Room insight (Valves), and on the device's card in Settings, each valve or thermostat (a
-device with the actuator role) shows the target Tepore gives it, and why: for example "Offset, 23°: the valve reads
+**What Tepore sets.** In Room insight (Devices), and on the device's card in Settings, each valve or thermostat that
+Tepore sends a target to shows the target it gives it, and why. A wall thermostat that only takes the target shows the
+room's target itself ("Shows the room's target."). A device with the actuator role follows its strategy, for example "Offset, 23°: the valve reads
 3.0 °C warmer than the room". A valve sits next to a hot radiator and often reads warmer than the room, so its own target
 has to differ from the room's: ignore the number the device shows, and change the temperature in Tepore. You choose how
 each valve follows its room, and Tepore never changes your choice:
@@ -126,8 +129,9 @@ each valve follows its room, and Tepore never changes your choice:
   reports no temperature of its own, or behaves badly with Offset. It moves the valve more and overshoots more. A valve
   left on 5 °C stays there if Tepore stops without a clean shutdown, until you or Tepore change it.
 
-Tepore never goes above the room's target + 5 °C or below 5 °C. A valve that cannot go as low or as high as Tepore wants
-gets the nearest value it allows within that limit, and its card says so. When the valve is unavailable or silent, its
+Tepore never goes above the room's target + 5 °C or below 5 °C. A device that cannot go as low or as high as Tepore wants
+gets the nearest value it allows within that limit, and its card says so; the one exception is a wall thermostat whose
+lowest setting is above that limit, which gets its lowest setting (it does not heat, so it is safe). When the valve is unavailable or silent, its
 last plan stays, and the card says what to check. When a room has had no working sensor for a minute, its valves get
 the room's plain target, and the room still does not ask for heat. While Home Assistant is unreachable, every plan stays.
 
@@ -149,11 +153,11 @@ that was silent stays silent until it is heard.
 12 hours in steps of 15 minutes, and shows when the pings fall. A shorter time marks quiet devices silent sooner,
 sensors too, and their rooms may stop heating until they report; raising it again brings back every device last heard
 within the new time (while Tepore is connected to Home Assistant: a device left silent by a raise saved during an
-outage comes back at its next report). Battery valves often sleep while nothing changes, so Tepore **pings** each unmuted valve it sends
-targets to once it has been quiet for 70% of the limit, and again at 80%: it sends the valve the target it already
-shows, so nothing moves, and the valve's report counts as it talking. A valve that answers is not marked silent; one
-that answers neither ping goes silent at the limit, as before. A valve that never reports on its own and always
-answers is pinged about 8.6 times a day at 4 hours, 34 at 1 hour; a valve written through its maker's cloud is pinged
+outage comes back at its next report). Battery devices often sleep while nothing changes, so Tepore **pings** each unmuted valve or thermostat it sends
+targets to once it has been quiet for 70% of the limit, and again at 80%: it sends the device the target it already
+shows, so nothing moves, and the device's report counts as it talking. A device that answers is not marked silent; one
+that answers neither ping goes silent at the limit, as before. A device that never reports on its own and always
+answers is pinged about 8.6 times a day at 4 hours, 34 at 1 hour; a device written through its maker's cloud is pinged
 through the cloud too, and counts against the maker's limit (Tado allows about 100 calls a day). Every ping and its
 answer is in Developer tools › Decisions (`command.sent` reason `ping`, `command.ping_answered`,
 `command.ping_missed`). An answer shows only when the device reports a value that changed, on any of its entities: a
@@ -250,8 +254,8 @@ notification. Check each room's schedule, then unmute the devices Tepore should 
 
 ### Sending setpoints
 
-Tepore sends each unmuted actuator its plan as a target temperature (`climate.set_temperature`), and waits for Home
-Assistant to show it. Room insight › Valves shows each device:
+Tepore sends each unmuted valve or thermostat its plan as a target temperature (`climate.set_temperature`), and waits
+for Home Assistant to show it. Room insight › Devices shows, in each such device's row:
 
 - a slowly spinning ring: Tepore is sending, or waiting for the device to answer;
 - a ring with "!": no answer yet, or Home Assistant refused it; Tepore tries again at about 30 seconds, 1½ and 3½ minutes;
@@ -261,9 +265,24 @@ Assistant to show it. Room insight › Valves shows each device:
   the device again and again;
 - a grey dot: muted.
 
-### Keeping a valve ready to heat
+A value outside the safe limits is never sent: the device's row shows "Not sent: … is outside the safe limits", the
+room shows a problem, and Tepore sends again as soon as the value is safe. Home Assistant is never sent a target below
+5 °C or above 35 °C.
 
-From 0.90.0 Tepore switches an unmuted valve to the mode it heats in, and puts it back when the valve leaves it (its
+### Wall thermostats
+
+From 0.91.2 Tepore writes the room's target to every wall thermostat bound as **Takes target** and unmuted, including
+ones unmuted before this version and any device that gets the Takes target role while unmuted. It gets the room's
+target itself, at once, whatever the room's sensors say; a valve keeps getting its strategy's value. Until a later
+version, changing the temperature on the thermostat is put back to the room's target, and turning it off is put back to
+heat when Tepore knows its heating mode (otherwise the room says it cannot switch it). A thermostat whose lowest setting
+is above the room's target + 5 °C is sent its lowest setting, and its row says so: lower its minimum in the device's
+own settings. Tepore pings it and can check it like a valve. **To stop Tepore writing to a thermostat, mute it.** A
+device that is both a valve and a thermostat (actuator and Takes target) is written as a valve.
+
+### Keeping a device ready to heat
+
+From 0.90.0 Tepore switches an unmuted valve (from 0.91.2, any device it sends a target to) to the mode it heats in, and puts it back when the valve leaves it (its
 own schedule, a change on the device, a reload in Home Assistant). **Updating to 0.90.0 does this at once for every
 unmuted valve that was sitting in another mode**: before, Tepore only told you. A muted device is left alone.
 
@@ -287,7 +306,7 @@ On a room's temperature page, a change waits 1.5 seconds before it is sent, with
 
 ### Profiles
 
-A **profile** tells Tepore how one device model behaves: what it reports, what it accepts, and how to tell a valve is
+A **profile** tells Tepore how one device model behaves: what it reports, what it accepts, and how to tell a device is
 able to heat. **Settings › Advanced › Profiles** lists the profiles built into Tepore, each with its match rules (the
 integration, maker and model it fits), the devices using it and its text. A device no profile fits uses `generic`.
 Room insight shows, for each device, its integration, maker and model, which profile it has and why, and what Tepore
