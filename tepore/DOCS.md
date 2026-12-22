@@ -154,16 +154,24 @@ that was silent stays silent until it is heard.
 sensors too, and their rooms may stop heating until they report; raising it again brings back every device last heard
 within the new time (while Tepore is connected to Home Assistant: a device left silent by a raise saved during an
 outage comes back at its next report). Battery devices often sleep while nothing changes, so Tepore **pings** each unmuted valve or thermostat it sends
-targets to once it has been quiet for 70% of the limit, and again at 80%: it sends the device the target it already
-shows, so nothing moves, and the device's report counts as it talking. A device that answers is not marked silent; one
-that answers neither ping goes silent at the limit, as before. A device that never reports on its own and always
-answers is pinged about 8.6 times a day at 4 hours, 34 at 1 hour; a device written through its maker's cloud is pinged
-through the cloud too, and counts against the maker's limit (Tado allows about 100 calls a day). Every ping and its
-answer is in Developer tools › Decisions (`command.sent` reason `ping`, `command.ping_answered`,
-`command.ping_missed`). An answer shows only when the device reports a value that changed, on any of its entities: a
+targets to, several times before the limit: once it has been quiet for 40% of the limit, then at 55, 70, 80, 90 and
+95%. A ping first sends the device the target it already shows, so nothing moves; if the device does not answer, a
+minute later Tepore switches its child lock to the other state and, 5 seconds after Home Assistant shows it, back; a
+minute after that it moves the target one step down (or up) and back. It stops at the first answer, and never writes
+twice at once to one device. The child lock is the one switch on the device itself that its profile names (by default
+an entity named "Child lock", or with Home Assistant's `child_lock` key); the child lock and the step are only for a
+device Home Assistant reaches locally, so a device written through its maker's cloud, or whose connection is not known,
+only gets its target again. Room insight shows each device's ping types on its **Pings** row. A device that answers is
+not marked silent; one that misses every ping goes silent at the limit, as before. If Tepore cannot switch a child lock
+back, or a device is muted while its lock is switched, Home Assistant shows a notification naming the device and the
+state the lock was left in; switching it back clears it. A device that never reports on its own and always answers the
+first ping is pinged about 15 times a day at 4 hours, 60 at 1 hour; a device written through its maker's cloud is
+pinged through the cloud too, and counts against the maker's limit (Tado allows about 100 calls a day). Every ping, its
+writes and its answer are in Developer tools › Decisions (`command.sent` reason `ping` with the type,
+`command.ping_answered`, `command.ping_missed`). An answer shows only when the device reports a value that changed, on any of its entities: a
 valve whose only entity is its thermostat may answer unseen. With Zigbee2MQTT, enabling its **Last seen** setting and
 the device's Last seen entity in Home Assistant is expected to make every answer visible. After the update, the clock
-starts again: the first pings fall 70% and 80% of the limit later.
+starts again: the first ping falls 40% of the limit later.
 
 Some live devices only report when a value changes, and can stay quiet longer than the limit. To give Tepore
 something to hear, in Home Assistant open the device (**Settings → Devices & services → Devices**), and under
@@ -255,7 +263,9 @@ notification. Check each room's schedule, then unmute the devices Tepore should 
 ### Sending setpoints
 
 Tepore sends each unmuted valve or thermostat its plan as a target temperature (`climate.set_temperature`), and waits
-for Home Assistant to show it. Room insight › Devices shows, in each such device's row:
+for Home Assistant to show it. A ping may also switch the device's own child lock (`switch.turn_on`, `switch.turn_off`),
+only that one switch on the device itself; its own setpoint step during a ping is not a change on the device. Room
+insight › Devices shows, in each such device's row:
 
 - a slowly spinning ring: Tepore is sending, or waiting for the device to answer;
 - a ring with "!": no answer yet, or Home Assistant refused it; Tepore tries again at about 30 seconds, 1½ and 3½ minutes;
