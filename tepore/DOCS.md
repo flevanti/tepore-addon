@@ -76,13 +76,15 @@ with the room's note at the top. A device opens to its plan (the value, how it f
 the room's target), its connection, its last ping, what it does, its profile and whether it is muted. The page only shows: rooms and devices are changed in **Settings**, which the tab bar opens.
 A room that is not in use opens this page too.
 
-**Check now.** A valve or thermostat that sleeps to save its battery can look silent while it is alive. In Room
-insight › Devices, open the device and press **Check now**: Tepore sends it the target temperature Home Assistant
-already shows for it, and waits about 2 minutes for the device to report. "Answered" means it is working; "No answer"
-means it is asleep or out of reach, and it stays silent until it reports. Admins and household members can press it.
-Tepore says why when it cannot check: the device is muted, Home Assistant shows it as unavailable, Tepore is sending to
-it just now, or the device shows another target than Tepore planned (Tepore corrects that by itself once the device is
-heard).
+**Ping now.** A valve or thermostat that sleeps to save its battery can look silent while it is alive. In Room
+insight › Devices, open the device and press **Ping now**: Tepore sends it the target temperature Home Assistant
+already shows for it and, on a device it reaches directly, switches its child lock and back and moves its target one
+step and back, all at once, then keeps listening. The dialog says when the ping was fired and, when the device reports,
+when it was heard; it never closes by itself. Admins and household members can press it. Tepore says why when it cannot
+ping: the device is muted, Tepore cannot reach or hear it, or Home Assistant shows it as unavailable. A silent device
+can be pinged too. Tepore also pings a quiet device by itself before the silence limit, and a silent one every hour
+until it reports (Settings › Advanced › Silent devices). Every ping, and every action it skipped with why, is in
+Developer tools › Decisions (`command.pinged`, `command.ping_pressed`).
 
 **The two halves of the panel.** Home, a room's temperature and schedule and Room insight are for every day; Settings
 is for setting up. Nothing on one side leads into the other: the **Home** and **Settings** tabs do. The panel's own Back
@@ -155,22 +157,22 @@ sensors too, and their rooms may stop heating until they report; raising it agai
 within the new time (while Tepore is connected to Home Assistant: a device left silent by a raise saved during an
 outage comes back at its next report). Battery devices often sleep while nothing changes, so Tepore **pings** each unmuted valve or thermostat it sends
 targets to, several times before the limit: once it has been quiet for 40% of the limit, then at 55, 70, 80, 90 and
-95%. A ping first sends the device the target it already shows, so nothing moves; if the device does not answer, a
-minute later Tepore switches its child lock to the other state and, 5 seconds after Home Assistant shows it, back; a
-minute after that it moves the target one step down (or up) and back. It stops at the first answer, and never writes
-twice at once to one device. The child lock is the one switch on the device itself that its profile names (by default
-an entity named "Child lock", or with Home Assistant's `child_lock` key); the child lock and the step are only for a
-device Home Assistant reaches locally, so a device written through its maker's cloud, or whose connection is not known,
-only gets its target again. Room insight shows each device's ping types on its **Pings** row. A device that answers is
-not marked silent; one that misses every ping goes silent at the limit, as before. If Tepore cannot switch a child lock
-back, or a device is muted while its lock is switched, Home Assistant shows a notification naming the device and the
-state the lock was left in; switching it back clears it. A device that never reports on its own and always answers the
-first ping is pinged about 15 times a day at 4 hours, 60 at 1 hour; a device written through its maker's cloud is
-pinged through the cloud too, and counts against the maker's limit (Tado allows about 100 calls a day). Every ping, its
-writes and its answer are in Developer tools › Decisions (`command.sent` reason `ping` with the type,
-`command.ping_answered`, `command.ping_missed`). An answer shows only when the device reports a value that changed, on any of its entities: a
-valve whose only entity is its thermostat may answer unseen. With Zigbee2MQTT, enabling its **Last seen** setting and
-the device's Last seen entity in Home Assistant is expected to make every answer visible. After the update, the clock
+95%. At each ping Tepore sends the device the target it already shows, so nothing moves, and, on a device Home
+Assistant reaches locally, switches its child lock to the other state and back (5 seconds after Home Assistant shows
+it); near the limit (90 and 95%) it also moves the target one step down (or up) and back. It does all of it at once and
+does not wait for an answer: Tepore hears the device on any of its entities, and Room insight shows when it was next
+heard. A device that stays quiet still goes silent at the limit, and Tepore keeps pinging it every hour until it
+reports. The child lock is the one switch on the device itself that its profile names (by default an entity named
+"Child lock", or with Home Assistant's `child_lock` key); a device written through its maker's cloud, or whose
+connection is not known, only gets its target again. Room insight shows each device's ping types on its **Pings**
+row. If Tepore cannot switch a child lock back, or a device is muted while its lock is switched, Home Assistant shows
+a notification naming the device and the state the lock was left in; switching it back clears it. A quiet device
+gets up to six pings before the limit; a device written through its maker's cloud is pinged through the cloud too,
+and counts against the maker's limit (Tado allows about 100 calls a day). Every ping, and every action it skipped
+with why, is in Developer tools › Decisions (`command.pinged`, then `command.sent` reason `ping` with the action, or
+`command.dropped` with the reason). A device is heard only when it reports a value that changed, on any of its
+entities: with Zigbee2MQTT, enabling its **Last seen** setting and the device's Last seen entity in Home Assistant is
+expected to make every report visible. After the update, the clock
 starts again: the first ping falls 40% of the limit later.
 
 Some live devices only report when a value changes, and can stay quiet longer than the limit. To give Tepore
