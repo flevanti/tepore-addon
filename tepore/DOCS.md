@@ -344,7 +344,7 @@ can do with it.
 **Settings › Advanced › Clear the setup** removes every room and device binding (with their roles, sensor orders, offsets and
 mute flags), every schedule and every change by hand, and opens Settings › Add rooms to start again. The confirmation names how many rooms and devices will go; if
 the setup changed in the meantime, the panel shows the new counts and asks again. It keeps the home and its name, the
-recorded history (decisions and readings, until retention removes them), the add-on options and the sign-in token. This
+recorded history (decisions, readings and the rooms' and outside history, until retention removes them), the add-on options and the sign-in token. This
 is not the same as **Start fresh** in safe mode, which sets the whole database aside.
 
 ### Developer tools
@@ -371,7 +371,7 @@ In safe mode, Status, Logs and the console work; the other views say the engine 
 | Option | Default | Meaning |
 |---|---|---|
 | `log_level` | `info` | Minimum log level: `debug`, `info`, `warn` or `error`. |
-| `retention_months` | `12` | How many months of decision records and device readings to keep (1 to 120). Older ones are deleted. |
+| `retention_months` | `12` | How many months of decision records, device readings and the rooms' and outside history to keep (1 to 120). Older ones are deleted. |
 | `include_store_in_backups` | `false` | Whether Home Assistant backups include a copy of the engine's database. |
 
 An invalid option puts the engine in safe mode at startup; the panel and the add-on log say which option is wrong.
