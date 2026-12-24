@@ -56,8 +56,8 @@ slider says when it ends. The pencil opens a 12-hour line to choose how long: dr
 15 minutes up to 4, 30 minutes up to 12), use − and + for single minutes, tap the calendar for "until the next scheduled
 change" or ∞ for "until I resume". A change may last past the next scheduled change, up to 12 hours. **Resume schedule**
 goes back at once. A new temperature during a change keeps its end. A change by hand ends at its time also when Tepore or
-Home Assistant restarts. Changes on a thermostat itself are not followed yet: Tepore puts the thermostat back to the
-room's target (Wall thermostats, below).
+Home Assistant restarts. A change made on a thermostat itself is put back to the room's target, unless you allow
+thermostats to change the temperature (Wall thermostats, below).
 
 **Schedules.** Every room has one; a new room's is off all day. Open it with the calendar sign on the room's page (a room
 has that page once it is in use). Choose whether every day is the same, whether Monday to Friday, Saturday and Sunday differ, or
@@ -285,9 +285,19 @@ room shows a problem, and Tepore sends again as soon as the value is safe. Home 
 
 From 0.91.2 Tepore writes the room's target to every wall thermostat bound as **Takes target** and unmuted, including
 ones unmuted before this version and any device that gets the Takes target role while unmuted. It gets the room's
-target itself, at once, whatever the room's sensors say; a valve keeps getting its strategy's value. Until a later
-version, changing the temperature on the thermostat is put back to the room's target, and turning it off is put back to
-heat when Tepore knows its heating mode (otherwise the room says it cannot switch it). A thermostat whose lowest setting
+target itself, at once, whatever the room's sensors say; a valve keeps getting its strategy's value.
+
+**Changes on the thermostat** (from 0.95.0). By default, changing the temperature on the thermostat is put back to the
+room's target, and turning it off is put back to heat when Tepore knows its heating mode (otherwise the room says it
+cannot switch it). To let the thermostat change the room instead, turn on **Settings › Advanced › Thermostats can change
+the temperature**; it is off after the update. Then a change on an unmuted thermostat becomes the room's change by hand,
+as if made in the app: Tepore waits until the knob has not moved for 5 seconds, takes the last value (rounded to 0.5 °C),
+sends it to the room's other devices, and ends it after an hour or at the next scheduled change, as a change in the app
+does. Turning the thermostat off sets the room to Off. A value Tepore itself sent in the last minute, a change made while
+Home Assistant or Tepore was down, and a change older than the room's latest change are put back. The thermostat's own
+schedule or a Home Assistant automation that changes its setpoint also changes the room, with no warning: turn those off.
+Turning the setting off later leaves a change already made running until its end or until you resume the schedule.
+Home's line under the tiles says which way the home is controlled. A thermostat whose lowest setting
 is above the room's target + 5 °C is sent its lowest setting, and its row says so: lower its minimum in the device's
 own settings. Tepore pings it and can check it like a valve. **To stop Tepore writing to a thermostat, mute it.** A
 device that is both a valve and a thermostat (actuator and Takes target) is written as a valve.
@@ -308,8 +318,8 @@ unmuted valve that was sitting in another mode**: before, Tepore only told you. 
   switch it at all (it does not know the model, or Home Assistant does not offer the mode), the room says so and
   Home Assistant shows a notification.
 
-A change made on the device itself is set back to Tepore's value (at most once every 30 seconds); after three in an hour
-the room warns you: look for the device's own schedule, or turn on its child lock. A device that Home Assistant reaches
+A change made on the device itself is set back to Tepore's value (at most once every 30 seconds), except a change on a
+wall thermostat when you allow it (Wall thermostats, above); after three in an hour the room warns you: look for the device's own schedule, or turn on its child lock. A device that Home Assistant reaches
 through its maker's cloud is marked "Maker's cloud": it can be slower to confirm. When the add-on stops, or a device
 leaves its room, Tepore sends the room's scheduled target, never a temporary change. In safe mode nothing is sent: each
 device keeps the last value Tepore wrote.
