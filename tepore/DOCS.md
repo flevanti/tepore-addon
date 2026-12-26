@@ -184,8 +184,9 @@ Zigbee2MQTT, enabling a device's **Last seen** entity works too: it changes on e
 shown it unavailable for 2 minutes, or one of its links is broken. Settings › Rooms puts the dot on the room, and
 Room insight opens with that device and says why.
 
-Its only writes to Home Assistant are the target temperatures of unmuted devices (Sending setpoints, below) and
-persistent notifications: the room alerts above, and one when the engine enters safe mode on a problem it can explain (what is wrong and what you can do, at
+Its only writes to Home Assistant are the target temperatures of unmuted devices (Sending setpoints, below), their
+heating mode, a valve's child lock during a ping, the room's reading and the sensor choice of a valve on Remote
+temperature (below), and persistent notifications: the room alerts above, and one when the engine enters safe mode on a problem it can explain (what is wrong and what you can do, at
 most once an hour for the same problem). A fixed problem's notification is cleared at the next healthy start.
 
 For this, the add-on uses Home Assistant's API through the Supervisor (`homeassistant_api`).
@@ -208,7 +209,8 @@ member who is not an admin sees only Appearance there, and a card saying who Tep
    with analog TRVs, or open radiators.
 3. **Devices and roles.** On a room's Devices page, **Add devices** adds any number of Home Assistant devices in one pass. Each
    entity is a row under its device: on the left its name, entity ID and current value, on the right its **Roles in this
-   room**, one checkbox per role it can hold: temperature sensor, actuator, setpoint input, window input, presence input.
+   room**, one checkbox per role it can hold: temperature sensor, actuator, setpoint input, window input, presence input, and
+   from 0.96.0 Remote temperature input and Remote sensor choice (Remote temperature, below).
    A role marked "not reporting yet" can be ticked, and the engine refuses it if the entity is not reporting when you
    save. In a room imported from an area, the list starts with the devices Home Assistant places in that area; **Show
    all Home Assistant devices** lists the rest. A room you created lists everything. Entities of devices already added
@@ -325,6 +327,77 @@ leaves its room, Tepore sends the room's scheduled target, never a temporary cha
 device keeps the last value Tepore wrote.
 
 On a room's temperature page, a change waits 1.5 seconds before it is sent, with Undo, so a quick correction is one change.
+
+### Remote temperature (valves that take the room's reading)
+
+From 0.96.0 a valve can regulate on the room's own sensor instead of the one in its body, when it can take a reading
+from outside. Choose **Remote temperature** on the valve's card (Settings › Rooms › the room › Devices). It needs:
+
+- Two more roles on the valve, ticked in **Edit device**: **Remote temperature input**, the valve's °C number that takes a
+  reading, and **Remote sensor choice**, its select that switches between its own sensor and the remote reading. Ticking
+  Remote sensor choice asks which of its options is **Remote reading** and which is **Own sensor**. Tepore does not guess
+  and cannot check: a swapped pair is not detected, so pick them carefully (each valve's entry below says which is
+  which).
+- A temperature sensor on another device in the same room. A valve never gets its own reading, nor the reading of
+  another valve on Remote temperature. Until both hold, the choice is greyed and says what is missing.
+
+Tepore then gives the valve the room's target as it is (no offset), writes the room sensor's reading to the number,
+and once the number shows it, sets the select to the remote reading. An unchanged reading is written again every 20
+minutes, a change of 0.1 °C or more at most every 5 minutes. If the valve switches back to its own sensor by itself,
+the card says so and Tepore switches it back, up to three times; then it stops and the card tells you. When Tepore
+stops using it (another strategy, the device leaves the room or loses a role, the add-on stops) it sets the select
+back to the valve's own sensor. A muted valve gets nothing; in safe mode nothing is sent.
+
+**If Tepore or the room sensor stops**, the valve keeps the last reading it was given until it falls back to its own
+sensor by itself, if it does; meanwhile it may keep heating or stay shut. A room sensor that stops reporting is noticed
+only after the home's silence limit (Silent devices, above), so the worst case is that limit plus the valve's own
+fallback time. The card states it. Lowering the silence limit shortens it, at a price: every device is called silent
+sooner. A valve's number that was never written reads unknown in Home Assistant, and Tepore cannot take it as Remote
+temperature input until it shows a value: set it once in Home Assistant (any value), then tick the role. If it reads
+unknown later, the card says it is missing and Tepore sends nothing until it shows a value again.
+
+### Vendor features to turn off
+
+Tepore makes every heating decision, so a device's own schedule, open-window cut-off, eco mode or geofencing fights
+it. Turn these off in Home Assistant (or the maker's app) for each device you bind. The entity names are as Home
+Assistant shows them on the reference home, with `…` for your device's name.
+
+- **SONOFF TRVZB (TRV, Zigbee2MQTT).** Open window: `switch.…_open_window` off. Built-in schedule: the
+  `text.…_weekly_schedule_<day>` entities run in the valve's auto mode; keep it in heat (Tepore switches an unmuted
+  valve to heat, Keeping a device ready to heat, above). Leave temporary mode (`select.…_temporary_mode_select`) unused. Remote temperature: Remote temperature input is
+  `number.…_external_temperature_input`, Remote sensor choice is `select.…_temperature_sensor_select`, Remote reading is
+  `remote_temperature`, Own sensor is `local_temperature` (the third option, `remote_source_offline`, is what the valve
+  shows when it has fallen back). Measured on the reference home: it falls back to its own sensor about **2 hours** after
+  the last reading.
+- **SONOFF TRV-ZBT (TRV Gen2, Zigbee2MQTT).** As the TRVZB, with the same Remote temperature entities and options and the same ~2-hour
+  fallback. Also turn off **Thermostat Linkage** (`switch.…_remote_temperature_linkage`, with
+  `number.…_remote_setpoint_temperature`): it links the valve to a Sonoff thermostat, a second brain. Leave
+  `select.…_temporary_mode_mode` disabled. It also shows `binary_sensor.…_open_window_detected` (the open-window
+  switch's result) and `select.…_schedule_active_group` and `…_schedule_group_to_edit` (the built-in schedule's groups,
+  unused in heat mode).
+- **AVATTO TS0601_thermostat_14 (TRV).** Window detection: `switch.…_window_detection` off. Built-in schedule
+  (`text.…_schedule_<day>`), eco and comfort temperatures: keep the valve's preset on manual so they do not apply;
+  `switch.…_boost_heating` off.
+- **Tuya TS0601_thermostat_4 (TRV).** As the AVATTO: schedule, eco and comfort presets and boost unused, boost off. No
+  window detection entity in Home Assistant.
+- **Moes TRV801_1 (TRV).** Window detection: `switch.…_window_detection` off. Mode: `select.…_mode` not on its
+  schedule or eco mode; built-in schedule `text.…_schedule_<day>` unused.
+- **Moes BRT-100-TRV (TRV).** `switch.…_window_detection`, `switch.…_eco_mode` and `switch.…_boost_heating` off; the
+  programme (`text.…_programming_mode`) unused.
+- **Moes ZTRV-S01 (TRV).** `switch.…_window_detection` and `switch.…_eco` off; built-in schedule
+  `text.…_schedule_<day>` unused.
+- **Moes ZHT-S03 (wall thermostat).** Built-in schedule (`text.…_schedule_weekday`, `…_schedule_holiday`,
+  `select.…_working_day`) unused: keep its preset on manual. Frost protection can stay as it is.
+- **Tuya ZWT198/ZWT100-BH (wall thermostat).** As the Moes ZHT-S03.
+- **tado Smart Thermostat ST01 and Smart Radiator Thermostat SRT01 (through HomeKit Controller).** These belong to
+  tado's own controller, which runs the boiler until cut-over: keep them muted. Their schedule, open-window detection,
+  early start and geofencing live in tado's app, not in Home Assistant: turn them off there for any room Tepore drives.
+- **tado zones through a cloud integration.** As above: early start, open-window prediction, smart boost and the
+  schedule live in tado's cloud, and are turned off in tado's app.
+- **Aqara Climate Sensor W100, Bosch Room Thermostat II BTH-RM, Sonoff Thermostat Core TP-WGZBA.** Not yet seen in Home
+  Assistant on the reference home: turn off any built-in schedule they offer.
+- **EPH Controls CP4D, Honeywell T6 wired.** Fallback OpenTherm thermostats with no Home Assistant integration: nothing
+  to turn off in Home Assistant.
 
 ### Profiles
 
