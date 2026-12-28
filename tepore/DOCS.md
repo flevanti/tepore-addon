@@ -73,7 +73,8 @@ the backups and each reading. **Heating**: whether the room asks for heat, where
 **Target**: the room's target and today's schedule as a bar. **Devices**: each device with a coloured dot and when it
 was last heard; a valve or thermostat Tepore sends a target to also shows what it was sent and whether it confirmed it,
 with the room's note at the top. A device opens to its plan (the value, how it follows the room, and why it differs from
-the room's target), its connection, its last ping, what it does (its roles, the child lock among them), what Tepore read about it
+the room's target), its connection, its last ping, what it does (its roles, the child lock among them, and "Heating state" on an entity one of its heating conditions
+reads), what Tepore read about it
 (integration, maker and model) and whether it is muted. The page only shows: rooms and devices are changed in **Settings**, which the tab bar opens.
 A room that is not in use opens this page too.
 
@@ -164,9 +165,10 @@ it); near the limit (90 and 95%) it also moves the target one step down (or up) 
 does not wait for an answer: Tepore hears the device on any of its entities, and Room insight shows when it was next
 heard. A device that stays quiet still goes silent at the limit, and Tepore keeps pinging it every hour until it
 reports. The child lock is the switch the device holds as its **Child lock** role (from 0.97.0): Tepore fills it once,
-when it first reads the device, with the one switch on the device itself that its profile names (by default an entity
-named "Child lock", or with Home Assistant's `child_lock` key), and after that it is yours to change in **Edit
-device**; a lock you remove is not filled back. A renamed switch stays the lock; a disabled one is not used. A device
+when it first reads the device, with the one switch on the device itself that Tepore's built-in catalogue names (an
+entity named "Child lock", or with Home Assistant's `child_lock` key, unless the catalogue says otherwise for the
+model), and after that it is yours to change in **Edit device**; a lock you remove is not filled back, and a switch a
+heating condition reads cannot be the lock. A renamed switch stays the lock; a disabled one is not used. A device
 written through its maker's cloud, or whose connection is not known, only gets its target again. While Tepore
 switches a locked valve during a ping, it is unlocked for a few seconds. Room insight shows each device's ping types on its **Pings**
 row. If Tepore cannot switch a child lock back, or a device is muted while its lock is switched, Home Assistant shows
@@ -315,11 +317,15 @@ From 0.90.0 Tepore switches an unmuted valve (from 0.91.2, any device it sends a
 own schedule, a change on the device, a reload in Home Assistant). **Updating to 0.90.0 does this at once for every
 unmuted valve that was sitting in another mode**: before, Tepore only told you. A muted device is left alone.
 
-- Tepore sets the temperature first when the valve shows another one, then the mode, then (for most valves) the
-  temperature once more. The room shows "Switching to heating…" meanwhile.
+- Tepore sets the temperature first when the valve shows another one, then each mode or preset that does not match,
+  one at a time, then (for most valves) the temperature once more. The room shows "Switching to heating…" meanwhile.
 - For most valves the mode is Home Assistant's own (Heat). For some models the real switch is a preset. From 0.97.0
-  each device stores which (its heating state), filled once from Tepore's built-in profiles when the device is first
-  read (Profiles, below).
+  each device stores which (its heating state), filled once when the device is first read: in 0.97.0 from Tepore's
+  built-in profiles, from 0.98.0 from its built-in catalogue (Heating conditions and the catalogue, below).
+- A heating condition on another entity of the device (for example its own window sensor or mode select) is only read:
+  while it does not match, Tepore still sends the valve its targets but switches nothing, and the room shows a note
+  ("… is not ready to heat: … shows …, Tepore needs … and cannot change it"). There is no notification. Once it
+  matches, Tepore switches the valve back as above.
 - A valve that has just come back from "unavailable" is left alone for a minute first.
 - Tepore never switches a valve off: a room that is Off is held at 5 °C.
 - If a valve keeps being switched away (3 times in an hour), or does not switch within 5 minutes, or Tepore cannot
@@ -406,28 +412,36 @@ Assistant shows them on the reference home, with `…` for your device's name.
 - **EPH Controls CP4D, Honeywell T6 wired.** Fallback OpenTherm thermostats with no Home Assistant integration: nothing
   to turn off in Home Assistant.
 
-### Profiles
+### Heating conditions and the catalogue
 
-A **profile** tells Tepore how one device model behaves: the integration, maker and model it fits, and how to tell a
-device is able to heat. From 0.97.0 a profile no longer decides anything while Tepore runs: it fills each device's own
-settings once, when Tepore first reads the device (when you add or replace it, or at the first read after the update),
-and then the device keeps them:
+Each valve or thermostat Tepore sends a target to keeps its own settings, and nothing else decides how it is switched:
 
-- its **heating state**: the mode it heats in (Home Assistant's Heat for most valves, a preset such as `manual` for
-  some models), and whether Tepore sends the target again after switching it. A device no profile fits gets Heat. A
-  device that fits more than one profile gets none, so Tepore never switches it.
+- its **heating state**: up to three **conditions**, all of which must match for the device to count as able to heat,
+  and whether Tepore sends the target again after switching it. A condition is one of:
+  - **Mode**: Home Assistant's mode of the device, only Heat. Tepore switches it.
+  - **Preset**: one of the presets the device offers, such as `manual`, never `off`. Tepore switches it.
+  - **Another entity of the same device**: a select, a switch or a listed binary sensor (window, door, opening,
+    presence or occupancy), with one of its values (`off` allowed). Tepore only reads it and never changes it (Keeping a device ready to heat, above). It cannot be the
+    Child lock or a Remote temperature entity, which Tepore writes.
+
+  With no condition, or only read-only ones, Tepore never switches the device's mode.
 - its **Child lock** role (The silence limit and pings, above).
 
-Nothing heats differently after the update. If a profile said something Tepore cannot carry over (for example it read
-one setting and wrote another), that device gets no heating state, and one Home Assistant notification after the
-update names it ("Tepore: some settings were not carried"). Until a later version adds the guided room setup, a
-device's heating state can be changed only through the engine API (`devices.set_heat_state`, in Developer tools › API
-console); the Child lock is changed in **Edit device**.
+**The catalogue.** Tepore has a catalogue built in that says what it knows about some models: for now, that the Moes
+ZTRV-S01 heats only on preset `manual`, and how to find a child lock. It only suggests: when Tepore first reads a device
+(when you add or replace it, or at a complete read while it is still unfilled), it fills the device's settings from the
+catalogue, and from then on they are yours. A device the catalogue does not know gets Heat, with the target sent again.
+Devices filled before the update keep their settings: nothing heats differently.
 
-The **Profiles** page, its editor and **Re-scan** are gone in 0.97.0 (the old address opens Settings › Advanced), and
-so is the document icon on a tile. Room insight still shows each device's integration, maker and model. A **dev
-profile** written before 0.97.0 is kept as it is: while it is in use it still fills devices you add, but its text
-cannot be edited, and a later version removes profiles altogether.
+Until slice 7b2e3 adds the guided room setup, the heating state is changed only through the engine API, in
+Developer tools › API console, with `devices.set_heat_state`, for example
+`{"id": "<device id>", "conditions": [{"setting": "preset", "value": "manual"}, {"setting": "entity", "entity_registry_id": "<entity registry id>", "value": "off"}], "resend": true}`.
+The new state applies at once; `devices.get` shows the current one. An entity a condition reads is listed on the
+device's card with the entities in use, marked **Heating state**. The Child lock is changed in **Edit device**.
+
+**Profiles are gone.** The capability profiles, which filled these settings in 0.97.0, and the **dev profile** are
+removed. A dev profile's text is kept in one decision record (Developer tools › Decisions, `config.changed`, "dev
+profile removed"); the devices it filled keep their settings.
 
 ### Clear the setup
 
@@ -495,8 +509,7 @@ repeats it every 5 minutes, and Home Assistant shows a notification.
 | The database cannot be opened or read | **Start fresh** from the panel: the database files are moved aside (renamed with `.bad.` and a time), never deleted, and the engine starts with an empty database. Or restore a Home Assistant backup that includes Tepore's data (taken with `include_store_in_backups` on). |
 | A restored backup's data was rejected or could not be put in place | **Start fresh** from the panel (the backup's file is kept), or restore another backup. |
 | The check for a restored backup failed | Fix the cause named in the panel (for example a permission) and restart the add-on. |
-| Tepore's built-in profiles cannot be loaded | Update Tepore, or restore the backup Home Assistant made before the update. The panel shows the file at fault. |
-| The dev profile cannot be loaded (after an update, its text no longer passes) | **Start without the dev profile** from the panel: it is turned off and its text is kept. From 0.97.0 the text cannot be edited (the Profiles page is gone) until a later version removes profiles: the devices it filled keep their settings. |
+| Tepore's built-in catalogue cannot be loaded | Update Tepore, or restore the backup Home Assistant made before the update. The panel names the catalogue and the reason. |
 | The database stopped accepting writes while running (for 2 minutes) | Fix the cause (for example free disk space) and restart the add-on. Or restore a Home Assistant backup that includes Tepore's data, or, last, **Start fresh**, which sets the database aside. |
 
 A version cannot be downgraded once it has updated the database. Going back to an older version is only possible by
