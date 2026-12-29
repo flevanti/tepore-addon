@@ -119,37 +119,39 @@ device missing, check its battery and its connection in Home Assistant (or repla
 check all its sensors; for a missing actuator, check its valve or thermostat; below 5 °C, check that the heating works. While Home Assistant is unreachable, rooms keep
 their state for 10 minutes, then show Blind.
 
-**What Tepore sets.** In Room insight (Devices), and on the device's card in Settings, each valve or thermostat that
+**What Tepore sets.** In Room insight (Devices), each valve or thermostat that
 Tepore sends a target to shows the target it gives it, and why. A wall thermostat that only takes the target shows the
-room's target itself ("Shows the room's target."). A device with the actuator role follows its strategy, for example "Offset, 23°: the valve reads
+room's target itself ("Shows the room's target."). A device that controls the heating is set as you chose, for example "Offset, 23°: the valve reads
 3.0 °C warmer than the room". A valve sits next to a hot radiator and often reads warmer than the room, so its own target
 has to differ from the room's: ignore the number the device shows, and change the temperature in Tepore. You choose how
-each valve follows its room, and Tepore never changes your choice:
+each valve follows its room (Settings › Rooms › the room › **How the valves follow the room**, or **How it follows the room**
+on the device's page), and Tepore never changes your choice. Room insight still uses the short names in brackets:
 
-- **Offset**, the default: the valve's target is the room's target plus how much warmer (or colder) the valve reads than the
+- **Adjust its target** (Offset), the default: the valve's target is the room's target plus how much warmer (or colder) the valve reads than the
   room, at most 5 °C either way. Right for most valves. The target moves at most once in 10 minutes, to spare the battery,
   except when you change the room's target.
-- **Bang-bang**: 5 °C above the room's target while the room needs heat, and 5 °C when it does not. Pick it for a valve that
-  reports no temperature of its own, or behaves badly with Offset. It moves the valve more and overshoots more. A valve
+- **Fully on until warm, then off** (Bang-bang): 5 °C above the room's target while the room needs heat, and 5 °C when it does not. Pick it for a valve that
+  reports no temperature of its own, or does not hold the room steady otherwise. It moves the valve more and overshoots more. A valve
   left on 5 °C stays there if Tepore stops without a clean shutdown, until you or Tepore change it.
+- **Send it the room's reading** (Remote temperature), for a valve that can take one (Remote temperature, below).
 
 Tepore never goes above the room's target + 5 °C or below 5 °C. A device that cannot go as low or as high as Tepore wants
-gets the nearest value it allows within that limit, and its card says so; the one exception is a wall thermostat whose
+gets the nearest value it allows within that limit, and Room insight says so; the one exception is a wall thermostat whose
 lowest setting is above that limit, which gets its lowest setting (it does not heat, so it is safe). When the valve is unavailable or silent, its
-last plan stays, and the card says what to check. When a room has had no working sensor for a minute, its valves get
+last plan stays, and Room insight says what to check. When a room has had no working sensor for a minute, its valves get
 the room's plain target, and the room still does not ask for heat. While Home Assistant is unreachable, every plan stays.
 
 **Measured by its own valve.** A room with smart TRVs whose sensor is on the same device as its valve says so in
-Room insight: such a sensor usually reads high near a hot radiator. A separate room sensor is better; without one, set the
-sensor's offset. If the device is a vendor's zone that measures with a wall thermostat, you can ignore the warning.
+Room insight: such a sensor usually reads high near a hot radiator. A separate room sensor is better; without one, correct its
+reading (Setting up your home, below). If the device is a vendor's zone that measures with a wall thermostat, you can ignore the warning.
 
 **Silent devices.** Home Assistant can keep showing a battery device's last value for hours after it died. Tepore
 watches every bound device itself: any real update of any of its entities counts as the device talking. A device
 with no update for the silence limit (4 hours unless you change it, below) is **silent**, and Tepore treats it as
 unavailable: a silent sensor no longer drives its
 room, a silent actuator counts as missing, and after 10 minutes the missing-device alert says it has had no update.
-Tepore is stricter than Home Assistant on purpose, and the device's card under Settings › Rooms › the room › Devices shows both: Tepore's verdict, when
-it last heard the device and from which entity, and whether Home Assistant still shows it available. The first real
+Tepore is stricter than Home Assistant on purpose, and the device's page (Settings › Rooms › the room › Devices › the device)
+says when the two differ: that the device is silent, and when Tepore last heard it. The first real
 update clears it. After the add-on or Home Assistant restarts, every device gets the full limit again, but a device
 that was silent stays silent until it is heard.
 
@@ -164,11 +166,11 @@ Assistant reaches locally, switches its child lock to the other state and back (
 it); near the limit (90 and 95%) it also moves the target one step down (or up) and back. It does all of it at once and
 does not wait for an answer: Tepore hears the device on any of its entities, and Room insight shows when it was next
 heard. A device that stays quiet still goes silent at the limit, and Tepore keeps pinging it every hour until it
-reports. The child lock is the switch the device holds as its **Child lock** role (from 0.97.0): Tepore fills it once,
+reports. The child lock is the switch in the device's **Child lock** answer: Tepore fills it once,
 when it first reads the device, with the one switch on the device itself that Tepore's built-in catalogue names (an
 entity named "Child lock", or with Home Assistant's `child_lock` key, unless the catalogue says otherwise for the
-model), and after that it is yours to change in **Edit device**; a lock you remove is not filled back, and a switch a
-heating condition reads cannot be the lock. A renamed switch stays the lock; a disabled one is not used. A device
+model), and after that it is yours to change on the device's page; after "It has no child lock" it is not filled back, and a switch that a
+condition reads (Checked before sending a temperature, below) cannot be the lock. A renamed switch stays the lock; a disabled one is not used. A device
 written through its maker's cloud, or whose connection is not known, only gets its target again. While Tepore
 switches a locked valve during a ping, it is unlocked for a few seconds. Room insight shows each device's ping types on its **Pings**
 row. If Tepore cannot switch a child lock back, or a device is muted while its lock is switched, Home Assistant shows
@@ -187,8 +189,8 @@ something to hear, in Home Assistant open the device (**Settings → Devices & s
 Zigbee2MQTT, enabling a device's **Last seen** entity works too: it changes on every message.
 
 **Attention dot.** The **Settings** tab shows a dot while a device needs attention: it is silent, Home Assistant has
-shown it unavailable for 2 minutes, or one of its links is broken. Settings › Rooms puts the dot on the room, and
-Room insight opens with that device and says why.
+shown it unavailable for 2 minutes, or one of its links is broken. Settings › Rooms says which device under the room's name,
+and so do the room's Devices page and the device's own page; Room insight opens with that device and says why.
 
 Its only writes to Home Assistant are the target temperatures of unmuted devices (Sending setpoints, below), their
 heating mode, a valve's child lock during a ping, the room's reading and the sensor choice of a valve on Remote
@@ -201,65 +203,90 @@ For this, the add-on uses Home Assistant's API through the Supervisor (`homeassi
 
 Everything is done in the Tepore panel, as a Home Assistant admin: open **Tepore** in the Home Assistant sidebar, then
 **Settings**: Rooms, Add rooms, Home, Appearance and Advanced (Developer tools, the version, Clear the setup). A household
-member who is not an admin sees only Appearance there, and a card saying who Tepore thinks they are. From 900 px wide the list stays on the left. Nothing is guessed or bound for you: you choose every room, device, role and order.
+member who is not an admin sees only Appearance there, and a card saying who Tepore thinks they are. From 900 px wide the list stays on the left.
+Tepore suggests an answer to most questions and says why; you decide. Rooms and devices set up before 0.99.0 keep their settings.
 
-1. **First run.** An empty engine's Home says "No rooms yet. Add them in Settings.": open the **Settings** tab, then
-   **Add rooms**, to create a room or import rooms from Home Assistant areas. An import creates one room per area you
-   pick, once: rooms do not stay in sync with the areas. You choose a heating type for each area.
-2. **Rooms.** Settings › Add rooms creates a room or imports Home Assistant areas at any time; Settings › Rooms lists them,
-   and a room's page has Name and type, Temperature sensors, Devices, the **In use** switch and
-   **Delete this room**. **Change order** under the list shows a grip on each room: drag the rooms (or use the up and
-   down arrow keys on a grip) and press **Save order**; Home shows the rooms in that order on every phone, and a new
-   room goes last. A room is one heating system: a space with radiators and
-   underfloor heating is two rooms. Each room has a heating type: radiators with smart TRVs, underfloor heating, radiators
-   with analog TRVs, or open radiators.
-3. **Devices and roles.** On a room's Devices page, **Add devices** adds any number of Home Assistant devices in one pass. Each
-   entity is a row under its device: on the left its name, entity ID and current value, on the right its **Roles in this
-   room**, one checkbox per role it can hold: temperature sensor, actuator, setpoint input, window input, presence input,
-   from 0.96.0 Remote temperature input and Remote sensor choice (Remote temperature, below), and from 0.97.0 Child lock
-   (a switch of a valve or thermostat, beside its actuator or setpoint input role; the ping uses it).
-   A role marked "not reporting yet" can be ticked, and the engine refuses it if the entity is not reporting when you
-   save. In a room imported from an area, the list starts with the devices Home Assistant places in that area; **Show
-   all Home Assistant devices** lists the rest. A room you created lists everything. Entities of devices already added
-   are not listed: change those through the device's **Edit device**. **Refresh values** reads the values again. A TRV's
-   own temperature counts only if you give it the temperature sensor role.
-4. **Device cards.** Each device in the room shows its entities in use with their values and roles, and its other
-   entities under "Not used". **Edit device** lists every entity of the device: those in use first, then the others
-   marked **Not added**; ticking a role on one adds it. A device can hold each role only once, so you choose which
-   entity provides it. Moving the temperature sensor role to another entity resets that sensor's offset to 0, and the
-   panel says so before you save.
-   **Replace** puts a new device in the place of a broken or old one. Choose the new device's entity for each role the old
-   one has. The room, the place in the sensor list and the history stay. The new device starts muted, with no calibration
-   offset, and on Offset. If it cannot do everything the old one did, the panel lists the roles that would go and asks first.
-   Wake a battery device just before you save, for example by pressing its button: Tepore needs to see it reporting.
-5. **Temperature sensors.** The room's **Temperature sensors** page lists its sensors in your order, first at the top,
-   each with its value with the offset applied, "Used now" on the one the room uses, and when it was last heard. Change the
-   order with ↑ and ↓; the device list does not move. A new sensor goes to the end, and after adding one the panel asks you to check the order. From a later version,
-   the engine uses the first healthy sensor, switches to the next when one fails, and back when it recovers.
-6. **Calibration.** Each temperature sensor has an offset (−5.0 to +5.0 °C, default 0, set with − and + by 0.1 °C on the
-   Temperature sensors page) added to its readings from a
-   later version; the readings stored stay as Home Assistant reports them. Set an offset in one place only: if you already
-   set one on the device or in its integration, it is already in the value Home Assistant reports. Readings from the same
-   device as the valve are usually less accurate, and the panel suggests an offset there.
-7. **In use.** A room counts only once you turn on its **In use** switch. A room needs a temperature sensor, plus an actuator
-   when its heating type has smart TRVs or underfloor heating. Until then its tile is a grey ✕ and Settings says **Not in
-   use**; turning the switch on says what is missing ("It has no temperature sensor. Add one under Devices first."). In use:
-   the engine considers the room. Turning it off asks first; a change by hand running in it goes. A change that would take away what a commissioned room needs (removing its last
-   sensor, for example) is not saved at once: the panel says the change would decommission the room, and you choose
-   **Save and decommission** or **Cancel**.
+An empty Tepore's Home says "No rooms yet. Add them in Settings.": open the **Settings** tab, then **Add rooms**.
 
-Your choices are checked when you press **Add devices** or **Save**, not as you tick. If the engine refuses them, the
-panel keeps your ticks and shows one sentence naming what is wrong: the device, the role and the entities, for example
-a temperature sensor ticked on two entities of one device. Nothing is added until every device in the pass is accepted.
+**Add rooms** adds one room at a time. Pick a Home Assistant area, or **A new room**, and check its name. A room is one
+heating system: a space with radiators and underfloor heating is two rooms. Two rooms cannot have the same name, whatever the
+capitals, and a room that is not made from an area cannot take an area's name. Later changes in Home Assistant do not change
+the room: names and devices are not kept in sync.
+
+**The five steps.** Each answer is saved as you go. **Finish later**, on each step, stops there: the room then says "Setup not
+finished" under Settings › Rooms, and **Continue setup** on its page goes on from there, on any phone.
+
+1. **Devices.** Tick the devices Tepore uses in the room. The list has the devices of the room's area; **Add a device from
+   another area** lists the others. A device you cannot tick says why: another room uses it, it is not reporting now (wake it, for
+   example by pressing its button), or it neither measures a temperature nor can be set to one. A sensor or thermostat that belongs
+   to no Home Assistant device, such as a template sensor, is listed under its own name. Every device starts muted (Mute,
+   below).
+2. **What each device does.** For each device that can be set to a temperature Tepore first asks **Does it control this room's
+   heating?** Please check this one yourself: Home Assistant shows a radiator valve and a wall thermostat the same way. Then all
+   the suggested answers are on one page, each with its reason. Tap one to see its choices or to change it; **All correct**
+   marks them all as checked by you. An answer Tepore cannot suggest must be chosen first. The questions are listed below.
+3. **Room type.** Radiators with smart valves, radiators with simple valves (turned by hand), radiators without valves, or
+   underfloor heating. The first and the last need a device that controls the heating.
+4. **How the room heats.** With two or more sensors, **Temperature sensor priority**: Tepore uses one sensor at a time, the first
+   that works, and the others are backups. Drag them into order; put first one that is not on a valve or near heat. Then how each
+   valve follows the room (What Tepore sets, above).
+5. **Start.** Check the room and press **Put … in use**. Its devices are still muted and its schedule is off, so nothing heats
+   yet: unmute each device on its page when you are ready (Mute, below), and set the schedule from Home.
+
+**The questions about a device.** Only those that apply to it are asked:
+
+- **Measures the temperature.** Whether it measures the room, and with which reading when it has two or more. A valve's own
+  reading counts only if you say yes here. The correction (−5.0 to +5.0 °C, default 0) is added to the reading when you know it
+  reads wrong; the recorded readings stay as Home Assistant reports them. Set it in one place only: a correction set on the device
+  itself is already in its reading. Choosing another reading resets it to 0.
+- **Controls the heating.** Whether Tepore controls this room's heating with it.
+- **When someone changes its temperature.** Whether Tepore sets it back, or changes the room's temperature. The second needs
+  **Settings › Advanced › Thermostats can change the temperature** too (Wall thermostats, below). For a device that does not control
+  the heating the other choice is "Nothing": Tepore only reads it.
+- **Takes a reading from another sensor**, and **Its two options**: for a valve that can work from the room's sensor (Remote
+  temperature, below).
+- **Checked before sending a temperature**: the settings the device must be on (below).
+- **Child lock**: the switch Tepore flicks to wake a quiet device (The silence limit and pings, above). Pick a switch only if it
+  really is the child lock: Tepore switches it on and off.
+- **How it follows the room**: asked in step 4.
+
+A choice that cannot be taken now is greyed and says which answer to change first. **Show details** lists the Home Assistant
+entities behind a question.
+
+**A room set up before.** Settings › Rooms lists the rooms. **Change order** under the list shows a grip on each room: drag
+the rooms (or use the up and down arrow keys on a grip) and press **Save order**; Home shows the rooms in that order on every
+phone, and a new room goes last. A room's page has Name, Room type, Devices, Temperature sensor priority, How the valves follow
+the room, the **In use** switch, **Run setup again** and **Delete this room**. Name, Room type, the priority and
+how the valves follow each open one answer, with Cancel and Save; Devices opens the list of the room's devices.
+A sensor added to a room whose setup is finished goes last in the priority.
+
+**In use.** Tepore considers a room only while this switch is on. It needs a device that measures the temperature, and one that
+controls the heating when the room type has smart valves or underfloor heating; until then the switch is greyed and says what is
+missing. It is greyed too until the room's setup is finished: the setup's last step puts the room in use. A room not in use is a grey ✕ on Home. Turning it off asks first; a change by hand running in it goes. A change that
+would leave a room in use without what it needs says so on the choice, and **Save** asks again: **Save and stop heating** takes
+the room out of use until you add what is missing and turn the switch on again.
+
+**A device's page** (the room › Devices › the device) has one row per question, then **Window input** and **Presence
+input** in grey, as Tepore does not use them yet, then **Muted**, move to another room, replace,
+**Run setup again for this device** and **Remove from Tepore**. An answer marked **Not checked yet** was filled by Tepore and works as
+it is; opening it and pressing Save marks it as checked. After the update to 0.99.0 the valves and thermostats you already had show
+this mark on what Tepore had filled: nothing else changes for them.
+
+**Replace this device** puts a new device in the place of a broken or old one. Pick the new one: the room, the place in the
+priority and the history stay, and the new device's questions are asked. It starts muted, with no correction, and on "Adjust its
+target". A window or presence sensor of the old device is not carried over, and the page says so.
+
+Your choices are checked when you save, and a refused one says why above the buttons, with what you chose kept. When the same
+room or device was changed elsewhere meanwhile, the page says so and shows the present answers. While Home Assistant cannot
+be reached, the questions that need it wait, and what you answered so far is saved.
 
 Every change you make is a decision record, and a log line when `log_level` is `info` or `debug`.
 
 ### Mute
 
 Mute is a safety switch, per device. A muted device is read, recorded and used like any other, but the engine never
-sends it a command. Every device starts muted when you bind it, and only you unmute it. Each device shows its state:
-"Muted: the engine reads this device but never sends it commands", or "Unmuted: the engine may send this device
-commands".
+sends it a command. Every device starts muted when you add it, and only you unmute it, with the **Muted** switch on its page. The room's Devices
+list marks the muted ones.
 
 Mute is how you bind real devices before trusting the engine with them. While another system still controls your
 heating, keep the devices it controls muted: unmute only a device you have proven is not linked to it (set it high by
@@ -282,7 +309,7 @@ insight › Devices shows, in each such device's row:
 - a ring with "!": no answer yet, or Home Assistant refused it; Tepore tries again at about 30 seconds, 1½ and 3½ minutes;
 - a green check: the device shows the value Tepore planned;
 - a small triangle: something needs you: no answer after 5 minutes (Tepore stops trying until the plan changes or the
-  device is heard again), a device that is not ready to heat and that Tepore could not switch, or a setting changed on
+  device is heard again), a device that is not in the mode it needs and that Tepore could not switch, or a setting changed on
   the device again and again;
 - a grey dot: muted.
 
@@ -292,9 +319,9 @@ room shows a problem, and Tepore sends again as soon as the value is safe. Home 
 
 ### Wall thermostats
 
-From 0.91.2 Tepore writes the room's target to every wall thermostat bound as **Takes target** and unmuted, including
-ones unmuted before this version and any device that gets the Takes target role while unmuted. It gets the room's
-target itself, at once, whatever the room's sensors say; a valve keeps getting its strategy's value.
+From 0.91.2 Tepore writes the room's target to every unmuted wall thermostat whose answer to **When someone changes its
+temperature** is "Change the room's temperature", including ones unmuted before this version and any that gets this answer
+while unmuted. One answered "Nothing" is only read. It gets the room's target itself, at once, whatever the room's sensors say; a valve keeps getting the value of the way you chose.
 
 **Changes on the thermostat** (from 0.95.0). By default, changing the temperature on the thermostat is put back to the
 room's target, and turning it off is put back to heat when Tepore knows its heating mode (otherwise the room says it
@@ -309,9 +336,9 @@ Turning the setting off later leaves a change already made running until its end
 Home's line under the tiles says which way the home is controlled. A thermostat whose lowest setting
 is above the room's target + 5 °C is sent its lowest setting, and its row says so: lower its minimum in the device's
 own settings. Tepore pings it and can check it like a valve. **To stop Tepore writing to a thermostat, mute it.** A
-device that is both a valve and a thermostat (actuator and Takes target) is written as a valve.
+device that controls the heating is written as a valve, whatever that answer is.
 
-### Keeping a device ready to heat
+### Keeping a device in the mode it heats in
 
 From 0.90.0 Tepore switches an unmuted valve (from 0.91.2, any device it sends a target to) to the mode it heats in, and puts it back when the valve leaves it (its
 own schedule, a change on the device, a reload in Home Assistant). **Updating to 0.90.0 does this at once for every
@@ -320,16 +347,16 @@ unmuted valve that was sitting in another mode**: before, Tepore only told you. 
 - Tepore sets the temperature first when the valve shows another one, then each mode or preset that does not match,
   one at a time, then (for most valves) the temperature once more. The room shows "Switching to heating…" meanwhile.
 - For most valves the mode is Home Assistant's own (Heat). For some models the real switch is a preset. From 0.97.0
-  each device stores which (its heating state), filled once when the device is first read: in 0.97.0 from Tepore's
-  built-in profiles, from 0.98.0 from its built-in catalogue (Heating conditions and the catalogue, below).
-- A heating condition on another entity of the device (for example its own window sensor or mode select) is only read:
+  each device stores which (**Checked before sending a temperature**, below), filled once when the device is first read: in 0.97.0 from Tepore's
+  built-in profiles, from 0.98.0 from its built-in catalogue.
+- A condition on another setting of the device (for example its own window sensor or mode select) is only read:
   while it does not match, Tepore still sends the valve its targets but switches nothing, and the room shows a note
-  ("… is not ready to heat: … shows …, Tepore needs … and cannot change it"). There is no notification. Once it
+  ("Moes TRV: Window is on and should be off. Tepore cannot change it, and still sends temperatures."). There is no notification. Once it
   matches, Tepore switches the valve back as above.
 - A valve that has just come back from "unavailable" is left alone for a minute first.
 - Tepore never switches a valve off: a room that is Off is held at 5 °C.
 - If a valve keeps being switched away (3 times in an hour), or does not switch within 5 minutes, or Tepore cannot
-  switch it at all (its heating state says not to switch it, Tepore has not read it from Home Assistant yet, or Home
+  switch it at all (nothing it may switch is checked, Tepore has not read it from Home Assistant yet, or Home
   Assistant does not offer the mode), the room says so and
   Home Assistant shows a notification.
 
@@ -344,30 +371,30 @@ On a room's temperature page, a change waits 1.5 seconds before it is sent, with
 ### Remote temperature (valves that take the room's reading)
 
 From 0.96.0 a valve can regulate on the room's own sensor instead of the one in its body, when it can take a reading
-from outside. Choose **Remote temperature** on the valve's card (Settings › Rooms › the room › Devices). It needs:
+from outside. Choose **Send it the room's reading** in **How it follows the room**. It needs:
 
-- Two more roles on the valve, ticked in **Edit device**: **Remote temperature input**, the valve's °C number that takes a
-  reading, and **Remote sensor choice**, its select that switches between its own sensor and the remote reading. Ticking
-  Remote sensor choice asks which of its options is **Remote reading** and which is **Own sensor**. Tepore does not guess
-  and cannot check: a swapped pair is not detected, so pick them carefully (each valve's entry below says which is
-  which).
+- **Takes a reading from another sensor** answered Yes on the valve's page, and **Its two options**: the valve's setting that
+  switches between its own sensor and the room's reading, with which option is which. For the Sonoff valves Tepore suggests all of
+  it. For another valve it suggests nothing it cannot know: with several numbers in °C, choose one only if it takes a room
+  temperature, since Tepore writes to it every 20 minutes. Tepore cannot check the two options: a swapped pair is not
+  detected, so pick them carefully (each valve's entry below says which is which).
 - A temperature sensor on another device in the same room. A valve never gets its own reading, nor the reading of
-  another valve on Remote temperature. Until both hold, the choice is greyed and says what is missing.
+  another valve that is sent the room's reading. Until both hold, the choice is greyed and says what is missing.
 
 Tepore then gives the valve the room's target as it is (no offset), writes the room sensor's reading to the number,
 and once the number shows it, sets the select to the remote reading. An unchanged reading is written again every 20
 minutes, a change of 0.1 °C or more at most every 5 minutes. If the valve switches back to its own sensor by itself,
-the card says so and Tepore switches it back, up to three times; then it stops and the card tells you. When Tepore
-stops using it (another strategy, the device leaves the room or loses a role, the add-on stops) it sets the select
+Room insight says so and Tepore switches it back, up to three times; then it stops and Room insight tells you. When Tepore
+stops using it (another choice, the device leaves the room, the add-on stops) it sets the select
 back to the valve's own sensor. A muted valve gets nothing; in safe mode nothing is sent.
 
 **If Tepore or the room sensor stops**, the valve keeps the last reading it was given until it falls back to its own
 sensor by itself, if it does; meanwhile it may keep heating or stay shut. A room sensor that stops reporting is noticed
 only after the home's silence limit (Silent devices, above), so the worst case is that limit plus the valve's own
-fallback time. The card states it. Lowering the silence limit shortens it, at a price: every device is called silent
-sooner. A valve's number that was never written reads unknown in Home Assistant, and Tepore cannot take it as Remote
-temperature input until it shows a value: set it once in Home Assistant (any value), then tick the role. If it reads
-unknown later, the card says it is missing and Tepore sends nothing until it shows a value again.
+fallback time. The choice states it. Lowering the silence limit shortens it, at a price: every device is called silent
+sooner. A valve's number that was never written reads unknown in Home Assistant, and "Yes, use them" is greyed until
+it shows a value: set it once in Home Assistant (any value), then answer again. If it reads
+unknown later, Room insight says it is missing and Tepore sends nothing until it shows a value again.
 
 ### Vendor features to turn off
 
@@ -377,9 +404,9 @@ Assistant shows them on the reference home, with `…` for your device's name.
 
 - **SONOFF TRVZB (TRV, Zigbee2MQTT).** Open window: `switch.…_open_window` off. Built-in schedule: the
   `text.…_weekly_schedule_<day>` entities run in the valve's auto mode; keep it in heat (Tepore switches an unmuted
-  valve to heat, Keeping a device ready to heat, above). Leave temporary mode (`select.…_temporary_mode_select`) unused. Remote temperature: Remote temperature input is
-  `number.…_external_temperature_input`, Remote sensor choice is `select.…_temperature_sensor_select`, Remote reading is
-  `remote_temperature`, Own sensor is `local_temperature` (the third option, `remote_source_offline`, is what the valve
+  valve to heat, Keeping a device in the mode it heats in, above). Leave temporary mode (`select.…_temporary_mode_select`) unused. Remote temperature: the number is
+  `number.…_external_temperature_input`, the setting is `select.…_temperature_sensor_select`, the room's reading is
+  `remote_temperature`, its own sensor is `local_temperature` (the third option, `remote_source_offline`, is what the valve
   shows when it has fallen back). Measured on the reference home: it falls back to its own sensor about **2 hours** after
   the last reading.
 - **SONOFF TRV-ZBT (TRV Gen2, Zigbee2MQTT).** As the TRVZB, with the same Remote temperature entities and options and the same ~2-hour
@@ -412,32 +439,30 @@ Assistant shows them on the reference home, with `…` for your device's name.
 - **EPH Controls CP4D, Honeywell T6 wired.** Fallback OpenTherm thermostats with no Home Assistant integration: nothing
   to turn off in Home Assistant.
 
-### Heating conditions and the catalogue
+### Checked before sending a temperature, and the catalogue
 
-Each valve or thermostat Tepore sends a target to keeps its own settings, and nothing else decides how it is switched:
+Some devices follow a temperature only in the right mode. **Checked before sending a temperature**, on the page of each valve or
+thermostat Tepore sends a target to, says which settings must be right, up to three conditions, all of which must match. The
+settings and the values offered are the device's own, read from Home Assistant:
 
-- its **heating state**: up to three **conditions**, all of which must match for the device to count as able to heat,
-  and whether Tepore sends the target again after switching it. A condition is one of:
-  - **Mode**: Home Assistant's mode of the device, only Heat. Tepore switches it.
-  - **Preset**: one of the presets the device offers, such as `manual`, never `off`. Tepore switches it.
-  - **Another entity of the same device**: a select, a switch or a listed binary sensor (window, door, opening,
-    presence or occupancy), with one of its values (`off` allowed). Tepore only reads it and never changes it (Keeping a device ready to heat, above). It cannot be the
-    Child lock or a Remote temperature entity, which Tepore writes.
+- **Mode**: Home Assistant's mode of the device, only Heat. Tepore switches it.
+- **Preset**: one of the presets the device offers, such as `manual`, never `off`. Tepore switches it.
+- **Another setting of the same device**: a select, a switch or a listed binary sensor (window, door, opening,
+  presence or occupancy), with one of its values (`off` allowed). Tepore only reads it and never changes it (Keeping a device
+  in the mode it heats in, above). The child lock and the setting of Remote temperature are greyed, since Tepore writes them.
 
-  With no condition, or only read-only ones, Tepore never switches the device's mode.
-- its **Child lock** role (The silence limit and pings, above).
+**Add a condition** adds one, the bin beside a condition removes it, and nothing changes until you press Save. **Send the
+temperature again after Tepore changes one of these** is for valves that forget it then. With no condition, or only settings
+Tepore reads, Tepore never switches the device's mode. A saved change applies at once.
 
-**The catalogue.** Tepore has a catalogue built in that says what it knows about some models: for now, that the Moes
-ZTRV-S01 heats only on preset `manual`, and how to find a child lock. It only suggests: when Tepore first reads a device
-(when you add or replace it, or at a complete read while it is still unfilled), it fills the device's settings from the
-catalogue, and from then on they are yours. A device the catalogue does not know gets Heat, with the target sent again.
-Devices filled before the update keep their settings: nothing heats differently.
+**The catalogue.** Tepore has a catalogue built in that says what it knows about some models: that the Moes ZTRV-S01 heats only
+on preset `manual`, how the Sonoff TRVZB and TRV-ZBT take the room's reading, and how to find a child lock. It only suggests:
+when Tepore first reads a device it fills what is checked and the child lock from the catalogue, marked **Not checked yet**, and
+from then on they are yours; how a valve takes a reading is only suggested, and stored when you save it. A device the catalogue
+does not know gets Heat, with the target sent again.
 
-Until slice 7b2e3 adds the guided room setup, the heating state is changed only through the engine API, in
-Developer tools › API console, with `devices.set_heat_state`, for example
-`{"id": "<device id>", "conditions": [{"setting": "preset", "value": "manual"}, {"setting": "entity", "entity_registry_id": "<entity registry id>", "value": "off"}], "resend": true}`.
-The new state applies at once; `devices.get` shows the current one. An entity a condition reads is listed on the
-device's card with the entities in use, marked **Heating state**. The Child lock is changed in **Edit device**.
+The same can be done through the engine API, in Developer tools › API console, with `devices.set_heat_state`; `devices.get` shows
+what is stored.
 
 **Profiles are gone.** The capability profiles, which filled these settings in 0.97.0, and the **dev profile** are
 removed. A dev profile's text is kept in one decision record (Developer tools › Decisions, `config.changed`, "dev
@@ -445,7 +470,7 @@ profile removed"); the devices it filled keep their settings.
 
 ### Clear the setup
 
-**Settings › Advanced › Clear the setup** removes every room and device binding (with their roles, sensor orders, offsets and
+**Settings › Advanced › Clear the setup** removes every room and device (with their answers, sensor orders, corrections and
 mute flags), every schedule and every change by hand, and opens Settings › Add rooms to start again. The confirmation names how many rooms and devices will go; if
 the setup changed in the meantime, the panel shows the new counts and asks again. It keeps the home and its name, the
 recorded history (decisions, readings and the rooms' and outside history, until retention removes them), the add-on options and the sign-in token. This
