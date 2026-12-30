@@ -55,7 +55,7 @@ what later versions will show.
 slider says when it ends. The pencil opens a 12-hour line to choose how long: drag along it (5-minute steps up to 2 hours,
 15 minutes up to 4, 30 minutes up to 12), use − and + for single minutes, tap the calendar for "until the next scheduled
 change" or ∞ for "until I resume". A change may last past the next scheduled change, up to 12 hours. **Resume schedule**
-goes back at once. A new temperature during a change keeps its end. A change by hand ends at its time also when Tepore or
+goes back after 1.5 seconds, with Undo. A new temperature during a change keeps its end. A change by hand ends at its time also when Tepore or
 Home Assistant restarts. A change made on a thermostat itself is put back to the room's target, unless you allow
 thermostats to change the temperature (Wall thermostats, below).
 
@@ -170,7 +170,7 @@ reports. The child lock is the switch in the device's **Child lock** answer: Tep
 when it first reads the device, with the one switch on the device itself that Tepore's built-in catalogue names (an
 entity named "Child lock", or with Home Assistant's `child_lock` key, unless the catalogue says otherwise for the
 model), and after that it is yours to change on the device's page; after "It has no child lock" it is not filled back, and a switch that a
-condition reads (Checked before sending a temperature, below) cannot be the lock. A renamed switch stays the lock; a disabled one is not used. A device
+condition reads (Settings it needs to heat, below) cannot be the lock. A renamed switch stays the lock; a disabled one is not used. A device
 written through its maker's cloud, or whose connection is not known, only gets its target again. While Tepore
 switches a locked valve during a ping, it is unlocked for a few seconds. Room insight shows each device's ping types on its **Pings**
 row. If Tepore cannot switch a child lock back, or a device is muted while its lock is switched, Home Assistant shows
@@ -217,7 +217,7 @@ the room: names and devices are not kept in sync.
 finished" under Settings › Rooms, and **Continue setup** on its page goes on from there, on any phone.
 
 1. **Devices.** Tick the devices Tepore uses in the room. The list has the devices of the room's area; **Add a device from
-   another area** lists the others. A device you cannot tick says why: another room uses it, it is not reporting now (wake it, for
+   another area** lists the others; in a room made without an area the button is **Add a device**. A device you cannot tick says why: another room uses it, it is not reporting now (wake it, for
    example by pressing its button), or it neither measures a temperature nor can be set to one. A sensor or thermostat that belongs
    to no Home Assistant device, such as a template sensor, is listed under its own name. Every device starts muted (Mute,
    below).
@@ -241,11 +241,11 @@ finished" under Settings › Rooms, and **Continue setup** on its page goes on f
   itself is already in its reading. Choosing another reading resets it to 0.
 - **Controls the heating.** Whether Tepore controls this room's heating with it.
 - **When someone changes its temperature.** Whether Tepore sets it back, or changes the room's temperature. The second needs
-  **Settings › Advanced › Thermostats can change the temperature** too (Wall thermostats, below). For a device that does not control
+  **Settings › Advanced › Devices can change the room's temperature** too (Wall thermostats, below). For a device that does not control
   the heating the other choice is "Nothing": Tepore only reads it.
 - **Takes a reading from another sensor**, and **Its two options**: for a valve that can work from the room's sensor (Remote
   temperature, below).
-- **Checked before sending a temperature**: the settings the device must be on (below).
+- **Settings it needs to heat**: the settings the device must be on (below).
 - **Child lock**: the switch Tepore flicks to wake a quiet device (The silence limit and pings, above). Pick a switch only if it
   really is the child lock: Tepore switches it on and off.
 - **How it follows the room**: asked in step 4.
@@ -325,8 +325,8 @@ while unmuted. One answered "Nothing" is only read. It gets the room's target it
 
 **Changes on the thermostat** (from 0.95.0). By default, changing the temperature on the thermostat is put back to the
 room's target, and turning it off is put back to heat when Tepore knows its heating mode (otherwise the room says it
-cannot switch it). To let the thermostat change the room instead, turn on **Settings › Advanced › Thermostats can change
-the temperature**; it is off after the update. Then a change on an unmuted thermostat becomes the room's change by hand,
+cannot switch it). To let the thermostat change the room instead, turn on **Settings › Advanced › Devices can change
+the room's temperature**; it is off after the update. Then a change on an unmuted thermostat becomes the room's change by hand,
 as if made in the app: Tepore waits until the knob has not moved for 5 seconds, takes the last value (rounded to 0.5 °C),
 sends it to the room's other devices, and ends it after an hour or at the next scheduled change, as a change in the app
 does. Turning the thermostat off sets the room to Off. A value Tepore itself sent in the last minute, a change made while
@@ -347,7 +347,7 @@ unmuted valve that was sitting in another mode**: before, Tepore only told you. 
 - Tepore sets the temperature first when the valve shows another one, then each mode or preset that does not match,
   one at a time, then (for most valves) the temperature once more. The room shows "Switching to heating…" meanwhile.
 - For most valves the mode is Home Assistant's own (Heat). For some models the real switch is a preset. From 0.97.0
-  each device stores which (**Checked before sending a temperature**, below), filled once when the device is first read: in 0.97.0 from Tepore's
+  each device stores which (**Settings it needs to heat**, below), filled once when the device is first read: in 0.97.0 from Tepore's
   built-in profiles, from 0.98.0 from its built-in catalogue.
 - A condition on another setting of the device (for example its own window sensor or mode select) is only read:
   while it does not match, Tepore still sends the valve its targets but switches nothing, and the room shows a note
@@ -367,6 +367,7 @@ leaves its room, Tepore sends the room's scheduled target, never a temporary cha
 device keeps the last value Tepore wrote.
 
 On a room's temperature page, a change waits 1.5 seconds before it is sent, with Undo, so a quick correction is one change.
+**Resume schedule** there waits the same time: Undo, or a new temperature, keeps the change by hand.
 
 ### Remote temperature (valves that take the room's reading)
 
@@ -439,9 +440,9 @@ Assistant shows them on the reference home, with `…` for your device's name.
 - **EPH Controls CP4D, Honeywell T6 wired.** Fallback OpenTherm thermostats with no Home Assistant integration: nothing
   to turn off in Home Assistant.
 
-### Checked before sending a temperature, and the catalogue
+### Settings it needs to heat, and the catalogue
 
-Some devices follow a temperature only in the right mode. **Checked before sending a temperature**, on the page of each valve or
+Some devices heat only when certain settings are right. **Settings it needs to heat**, on the page of each valve or
 thermostat Tepore sends a target to, says which settings must be right, up to three conditions, all of which must match. The
 settings and the values offered are the device's own, read from Home Assistant:
 
