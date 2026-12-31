@@ -66,6 +66,12 @@ coloured bar shows the day. A block lasts until the next one starts; the last la
 you press **Save**, and **Also save to these rooms** gives the same schedule to other rooms. The times are in Home
 Assistant's time zone, which Tepore reads when it connects. A scheduled change happens within 30 seconds of its time.
 
+**Temperature profiles.** A profile is a temperature with a name, for example Comfort 21° or Night 17°, the two a home starts
+with. In a schedule, choose for each block either a profile or a plain temperature. An administrator changes the profiles in
+**Settings › Temperature profiles**: up to 5, from Off to 30° in steps of half a degree. A new temperature reaches every
+schedule that uses the profile at once, and a room that is in such a block now follows it, unless its temperature was changed
+by hand. Deleting a profile leaves its temperature in those schedules as a plain number, so no room changes.
+
 **How a room is doing: Room insight.** The small pulse sign on a tile (and the warning sign, when there is one) opens Room
 insight, one page for the room: the most important problem in one sentence ("and 2 more" opens the rest), or "All good";
 then four sections that open in place, each showing its main value while closed. **Temperature**: which sensor is used,

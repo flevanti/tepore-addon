@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.100.0
+
+**Temperature profiles: name a temperature once, and use it in your schedules.**
+
+**New**
+
+- **Settings › Temperature profiles** holds up to five named temperatures for your home. It starts with Comfort (21°) and Night (17°),
+  which you can change or delete.
+- In a room's schedule, a block can follow a profile or keep a plain temperature, as before. The list shows the profiles first.
+- When you change a profile's temperature, every schedule that uses it follows at once. A temperature you set by hand in a room stays
+  until it ends.
+- When you delete a profile, the schedules that used it keep its temperature.
+- Tepore tells you when a profile has the same temperature as another one, or is within 1° of it.
+
+**Changed**
+
+- Questions, such as the one before a room is deleted, can now be answered with the keyboard alone.
+- "Not connected to Tepore" goes away by itself when the connection returns.
+
+**When you update**
+
+- **Reload any Tepore page you left open.** A page from before the update does not know about profiles, and saving a schedule there would
+  replace them with plain temperatures.
+- Your schedules stay as they are: no block uses a profile until you choose one. The update itself sends nothing to your devices.
+- Take a Home Assistant backup first, with **Include store in backups** turned on. To go back to an older version you need
+  that backup.
+
 ## 0.99.1
 
 **Clearer words in the setup, and Undo for Resume schedule.**
